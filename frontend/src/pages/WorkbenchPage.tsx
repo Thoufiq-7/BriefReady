@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   ClipboardCheck,
-  FileText,
-  HelpCircle,
+  Copy,
+  Download,
+  Home,
   Info,
-  ListChecks,
+  Menu,
+  Moon,
+  Shield,
+  ShieldOff,
+  Sun,
 } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { fetchHealth, fetchSamples, runAudit, runMergeAudit } from "../api/client";
-import { BriefTab } from "../components/BriefTab";
-import { IntakeHero } from "../components/IntakeHero";
-import { MetricsStrip } from "../components/MetricsStrip";
-import { QuestionsTab } from "../components/QuestionsTab";
-import { Sidebar } from "../components/Sidebar";
-import { SourcePane } from "../components/SourcePane";
-import { TopBar } from "../components/TopBar";
-import { TriageTab, type TriageFilterKey } from "../components/TriageTab";
+import { BentoMetricStrip } from "../components/BentoMetricStrip";
+import { BentoRightPanel, type BentoFilter, type BentoTab } from "../components/BentoRightPanel";
+import { BentoSidebar } from "../components/BentoSidebar";
+import { BentoSourcePanel } from "../components/BentoSourcePanel";
+import { NewAuditModal } from "../components/NewAuditModal";
+import { useTheme } from "../context/ThemeContext";
 import { buildDemoWalkthroughAudit } from "../data/demoAudit";
 import type {
   ActiveHighlight,
@@ -32,9 +34,8 @@ import {
   buildBriefMarkdown,
   formatClientQuestionsMessage,
   triggerMarkdownDownload,
+  type ReplyTone,
 } from "../utils/export";
-
-type WorkbenchTab = "triage" | "brief" | "questions";
 
 function buildSessionTitle(text: string, fallback: string): string {
   const firstLine = text
@@ -46,6 +47,7 @@ function buildSessionTitle(text: string, fallback: string): string {
 }
 
 export function WorkbenchPage() {
+  const { theme, toggleTheme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const isDemoParam = searchParams.get("demo") === "true";
 
@@ -61,16 +63,22 @@ export function WorkbenchPage() {
   const [activeAudit, setActiveAudit] = useState<AuditResponse | null>(null);
   const [isDemoPreview, setIsDemoPreview] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<WorkbenchTab>("triage");
-  const [triageFilter, setTriageFilter] = useState<TriageFilterKey>("all");
+  const [activeTab, setActiveTab] = useState<BentoTab>("triage");
+  const [filter, setFilter] = useState<BentoFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [showNewModal, setShowNewModal] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [pipelineStep, setPipelineStep] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isMerging, setIsMerging] = useState(false);
   const [mergeError, setMergeError] = useState<string | null>(null);
+  const [mergeRound, setMergeRound] = useState(0);
+  const [followUpText, setFollowUpText] = useState("");
+  const [replyTone, setReplyTone] = useState<ReplyTone>("whatsapp");
+  const [replyVariant, setReplyVariant] = useState(0);
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -96,7 +104,7 @@ export function WorkbenchPage() {
         if (!cancelled) setSamples(list);
       })
       .catch(() => {
-        // Silent — sidebar shows backend hint if unreachable
+        // Silent when backend isn't running
       });
 
     return () => {
@@ -110,26 +118,35 @@ export function WorkbenchPage() {
       const id = replaceId ?? `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const title =
         labelHint ?? buildSessionTitle(result.source_text, `${result.domain_display_name} Audit`);
+      const normalized: AuditResponse = {
+        ...result,
+        questions: result.questions.map((q) => ({
+          ...q,
+          included: q.included ?? q.is_primary,
+        })),
+      };
       const entry: SessionAuditEntry = {
         id,
         title,
-        domain: result.domain,
-        score: result.readiness_score,
-        band: result.readiness_band,
+        domain: normalized.domain,
+        score: normalized.readiness_score,
+        band: normalized.readiness_band,
         createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        audit: result,
+        audit: normalized,
       };
       setActiveAuditId(id);
-      setActiveAudit(result);
+      setActiveAudit(normalized);
       setIsDemoPreview(demo);
       setActiveHighlight(null);
-      setTriageFilter("all");
+      setFilter("all");
+      setSearchQuery("");
+      setShowNewModal(false);
       setSessionAudits((prev) => [entry, ...prev.filter((item) => item.id !== id)].slice(0, 12));
     },
     [],
   );
 
-  // Instant 1-click demo walkthrough when navigating to `/workbench?demo=true`
+  // Instant 1-click cafe walkthrough when visiting `/workbench?demo=true`
   useEffect(() => {
     if (isDemoParam && !activeAudit) {
       const demo = buildDemoWalkthroughAudit();
@@ -185,6 +202,9 @@ export function WorkbenchPage() {
         mask_pii: maskPii,
       });
       if (isDemoParam) setSearchParams({}, { replace: true });
+      setMergeRound(0);
+      setFollowUpText("");
+      setReplyVariant(0);
       commitAudit(result, undefined, null, false);
       setActiveTab("triage");
       showToast(`Live audit complete — ${result.readiness_score}% readiness`);
@@ -207,12 +227,18 @@ export function WorkbenchPage() {
         mask_pii: maskPii,
       });
       const existingTitle = sessionAudits.find((e) => e.id === activeAuditId)?.title;
+      const nextRound = mergeRound + 1;
+      setMergeRound(nextRound);
+      setFollowUpText("");
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       commitAudit(result, existingTitle, activeAuditId, false);
-      setActiveTab("brief");
+      setActiveTab("questions");
       showToast(
         result.resolved_pillars.length > 0
-          ? `Merged — ${result.resolved_pillars.length} pillar(s) resolved`
-          : "Merged follow-up reply and re-verified quotes",
+          ? `Follow-up #${nextRound} merged — ${result.resolved_pillars.length} gap${result.resolved_pillars.length === 1 ? "" : "s"} resolved`
+          : `Follow-up #${nextRound} merged — quotes re-verified`,
       );
     } catch (err) {
       setMergeError(err instanceof Error ? err.message : "Failed to merge follow-up reply.");
@@ -221,42 +247,17 @@ export function WorkbenchPage() {
     }
   };
 
-  const handleNewAudit = () => {
-    if (isDemoParam) setSearchParams({}, { replace: true });
-    setActiveAudit(null);
-    setActiveAuditId(null);
-    setIsDemoPreview(false);
-    setActiveHighlight(null);
-    setErrorMessage(null);
-    setMergeError(null);
-    setRawText("");
-  };
-
-  const handleReset = () => {
-    if (isDemoParam) setSearchParams({}, { replace: true });
-    setActiveAudit(null);
-    setActiveAuditId(null);
-    setIsDemoPreview(false);
-    setActiveHighlight(null);
-    setSessionAudits([]);
-    setRawText("");
-    setErrorMessage(null);
-    setMergeError(null);
-    setDomain("web");
-    setMaskPii(true);
-    showToast("Session cleared");
-  };
-
   const handleSelectSample = (sample: SampleMessage) => {
-    if (isDemoParam) setSearchParams({}, { replace: true });
     setRawText(sample.raw_text);
     setDomain(sample.domain);
     setErrorMessage(null);
     setMergeError(null);
-    setActiveAudit(null);
-    setActiveAuditId(null);
-    setIsDemoPreview(false);
-    setActiveHighlight(null);
+    setMergeRound(0);
+    setFollowUpText("");
+    setReplyVariant(0);
+    if (activeAudit) {
+      setShowNewModal(true);
+    }
     showToast(`Loaded "${sample.title}"`);
   };
 
@@ -265,10 +266,15 @@ export function WorkbenchPage() {
     const message = formatClientQuestionsMessage(
       activeAudit.questions,
       activeAudit.domain_display_name,
+      { tone: replyTone, mergeRound, variantIndex: replyVariant },
     );
     try {
       await navigator.clipboard.writeText(message);
-      showToast("Ready-to-send questions copied");
+      showToast(
+        activeAudit.questions.length === 0
+          ? "Ready-to-Quote reply copied"
+          : `Copied ${replyTone === "quick" ? "Quick Ping" : replyTone === "email" ? "Email" : "WhatsApp"} reply`,
+      );
     } catch {
       showToast("Clipboard unavailable");
     }
@@ -285,27 +291,29 @@ export function WorkbenchPage() {
     [activeAudit],
   );
 
-  const resolvedPillarLabels = useMemo(() => {
-    if (!activeAudit) return [];
-    const lookup = new Map(activeAudit.brief_fields.map((bf) => [bf.pillar_id, bf.label]));
-    return activeAudit.resolved_pillars.map((pid) => lookup.get(pid) ?? pid);
-  }, [activeAudit]);
-
   return (
-    <div className="flex min-h-screen bg-canvas text-ink">
-      <Sidebar
+    <div className="flex min-h-screen bg-canvas text-ink lg:h-screen lg:max-h-screen lg:overflow-hidden">
+      {/* Collapsible Side Panel → 64px Thin Icon Rail */}
+      <BentoSidebar
         domain={activeAudit ? activeAudit.domain : domain}
+        maskPii={maskPii}
         samples={samples}
         sessionAudits={sessionAudits}
         activeAuditId={activeAuditId}
-        maskPii={maskPii}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onDomainChange={(next) => {
           setDomain(next);
           if (activeAudit) showToast(`Next audit domain: ${next.toUpperCase()}`);
         }}
-        onNewAudit={handleNewAudit}
+        onNewAudit={() => {
+          setErrorMessage(null);
+          setMergeError(null);
+          setMergeRound(0);
+          setFollowUpText("");
+          setReplyVariant(0);
+          setShowNewModal(true);
+        }}
         onSelectSample={handleSelectSample}
         onSelectSessionAudit={(entry) => {
           setActiveAuditId(entry.id);
@@ -317,264 +325,300 @@ export function WorkbenchPage() {
         }}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar
-          maskPii={maskPii}
-          hasActiveAudit={activeAudit !== null}
-          geminiConfigured={geminiConfigured}
-          onToggleMaskPii={() => setMaskPii((prev) => !prev)}
-          onCopyQuestions={handleCopyQuestions}
-          onExportMarkdown={handleExportMarkdown}
-          onReset={handleReset}
-          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-        />
+      {/* Main Right Area — Fixed Height with Internal Column Scrolling */}
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:h-full lg:min-h-0 lg:overflow-hidden">
+        {/* Compact Top Action Header (h-12 shrink-0) */}
+        <header className="flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-3 px-1 lg:h-12 lg:flex-nowrap">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Open menu"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
 
-        <main className="flex-1 overflow-y-auto">
-          {!activeAudit ? (
-            <IntakeHero
-              rawText={rawText}
-              domain={domain}
-              maskPii={maskPii}
-              isLoading={isLoading}
-              activeStepIndex={pipelineStep}
-              errorMessage={errorMessage}
-              samples={samples}
-              onRawTextChange={setRawText}
-              onDomainChange={setDomain}
-              onToggleMaskPii={() => setMaskPii((prev) => !prev)}
-              onClear={() => {
-                setRawText("");
-                setErrorMessage(null);
+            <h1 className="text-xl font-bold tracking-tight text-ink">Scope Audit</h1>
+            <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted">
+              {activeAudit ? activeAudit.domain : domain}
+            </span>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:bg-surface hover:text-ink"
+            >
+              <Home className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Home</span>
+            </Link>
+
+            {geminiConfigured === false && (
+              <span className="hidden rounded-full border border-missing-border bg-missing-bg px-2.5 py-0.5 text-xs font-semibold text-missing-text xl:inline-flex">
+                Set GEMINI_API_KEY
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={maskPii}
+              onClick={() => setMaskPii((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                maskPii
+                  ? "border-proof-border bg-proof-bg text-proof-text"
+                  : "border-unclear-border bg-unclear-bg text-unclear-text"
+              }`}
+            >
+              {maskPii ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5" />}
+              <span>Mask PII: {maskPii ? "ON" : "OFF"}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!activeAudit}
+              onClick={handleExportMarkdown}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Export .md</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!activeAudit}
+              onClick={handleCopyQuestions}
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-ink shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>Copy Questions</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:text-ink"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
+        </header>
+
+        {/* No Active Audit -> Centered Intake Card */}
+        {!activeAudit ? (
+          <NewAuditModal
+            isModal={false}
+            rawText={rawText}
+            domain={domain}
+            maskPii={maskPii}
+            isLoading={isLoading}
+            activeStepIndex={pipelineStep}
+            errorMessage={errorMessage}
+            samples={samples}
+            onRawTextChange={setRawText}
+            onDomainChange={setDomain}
+            onToggleMaskPii={() => setMaskPii((prev) => !prev)}
+            onClear={() => {
+              setRawText("");
+              setErrorMessage(null);
+            }}
+            onRunAudit={() => handleRunAudit()}
+            onSelectSample={handleSelectSample}
+          />
+        ) : (
+          /* Active Audit -> Compact 3-Card Bento Strip + Fixed Split Columns */
+          <>
+            {isDemoPreview && (
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-proof-border bg-proof-bg px-4 py-2 text-xs text-proof-text">
+                <span className="inline-flex items-center gap-2 font-medium">
+                  <Info className="h-4 w-4 shrink-0" />
+                  Demo walkthrough loaded — click quotes, check auto-demotions, or run live Gemini extraction.
+                </span>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleRunAudit(activeAudit.source_text, activeAudit.domain)}
+                  className="rounded-full bg-anchor px-3.5 py-1 text-xs font-semibold text-anchor-ink hover:opacity-90 disabled:opacity-50"
+                >
+                  {isLoading ? "Running live..." : "Run Live Audit →"}
+                </button>
+              </div>
+            )}
+
+            {/* 3-Card Tactile Bento Top Strip */}
+            <BentoMetricStrip
+              audit={activeAudit}
+              visibleTriageItems={visibleTriageItems}
+              onFilterSelect={(f) => {
+                setActiveTab("triage");
+                setFilter(f);
               }}
-              onRunAudit={() => handleRunAudit()}
-              onSelectSample={handleSelectSample}
             />
-          ) : (
-            <div className="mx-auto max-w-[1440px] space-y-5 p-4 sm:p-6">
-              {/* Honest Sample Walkthrough Banner */}
-              {isDemoPreview && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-proof-border bg-proof-bg px-4 py-2.5 text-xs text-proof-text">
-                  <span className="inline-flex items-center gap-2">
-                    <Info className="h-4 w-4 shrink-0" />
-                    <span>
-                      <strong>Interactive Sample Walkthrough:</strong> Explore click-to-highlight
-                      quotes, auto-demoted hallucinations, and To be confirmed locks.
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isLoading}
-                    onClick={() => handleRunAudit(activeAudit.source_text, activeAudit.domain)}
-                    className="rounded-full bg-accent px-3.5 py-1 text-[11px] font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50"
-                  >
-                    {isLoading ? "Running live audit..." : "Run Live Gemini Audit →"}
-                  </button>
-                </div>
-              )}
 
-              {errorMessage && (
-                <div className="flex items-center gap-2 rounded-2xl border border-missing-border bg-missing-bg px-4 py-3 text-xs text-missing-text">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{errorMessage}</span>
-                </div>
-              )}
-
-              <MetricsStrip
+            {/* Two Evenly Aligned Independently Scrolling Columns */}
+            <div className="grid flex-1 grid-cols-1 gap-4 lg:min-h-0 lg:grid-cols-12">
+              <BentoSourcePanel
                 audit={activeAudit}
-                visibleTriageItems={visibleTriageItems}
-                onFilterContradictions={() => {
-                  setActiveTab("triage");
-                  setTriageFilter("contradictions");
-                }}
+                activeHighlight={activeHighlight}
+                onClearHighlight={() => setActiveHighlight(null)}
               />
 
-              {/* 38% Sticky Left Source / 62% Right Tabbed Audit */}
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] lg:items-start">
-                <SourcePane
-                  audit={activeAudit}
-                  activeHighlight={activeHighlight}
-                  onClearHighlight={() => setActiveHighlight(null)}
-                />
-
-                <section className="rounded-2xl border border-line bg-surface shadow-card">
-                  {/* Minimal 3-Tab Switcher */}
-                  <div
-                    role="tablist"
-                    aria-label="Workbench views"
-                    className="flex flex-wrap items-center gap-1.5 border-b border-line p-3"
-                  >
-                    {(
-                      [
-                        {
-                          id: "triage" as const,
-                          label: "Triage",
-                          icon: <ListChecks className="h-3.5 w-3.5" />,
-                          count: visibleTriageItems.length,
-                        },
-                        {
-                          id: "brief" as const,
-                          label: "Brief & Checklist",
-                          icon: <FileText className="h-3.5 w-3.5" />,
-                          count: activeAudit.confirmed_deliverables.length,
-                        },
-                        {
-                          id: "questions" as const,
-                          label: "Questions & Merge",
-                          icon: <HelpCircle className="h-3.5 w-3.5" />,
-                          count: activeAudit.questions.length,
-                        },
-                      ] as const
-                    ).map((tab) => {
-                      const active = activeTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          role="tab"
-                          type="button"
-                          aria-selected={active}
-                          onClick={() => setActiveTab(tab.id)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                            active
-                              ? "bg-accent text-accent-ink"
-                              : "text-muted hover:bg-subtle hover:text-ink"
-                          }`}
-                        >
-                          {tab.icon}
-                          <span>{tab.label}</span>
-                          <span className="font-mono text-[10.5px] opacity-80 tabular-nums">
-                            {tab.count}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="p-5 sm:p-6">
-                    {activeTab === "triage" && (
-                      <TriageTab
-                        items={activeAudit.triage_items}
-                        contradictions={activeAudit.contradictions}
-                        filter={triageFilter}
-                        onFilterChange={setTriageFilter}
-                        onHighlightQuote={setActiveHighlight}
-                        onUpdateItem={(id, patch: Partial<TriageItem>) =>
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            triage_items: prev.triage_items.map((item) =>
-                              item.id === id ? { ...item, ...patch } : item,
-                            ),
-                          }))
-                        }
-                      />
-                    )}
-
-                    {activeTab === "brief" && (
-                      <BriefTab
-                        briefFields={activeAudit.brief_fields}
-                        deliverables={activeAudit.confirmed_deliverables}
-                        onUpdateField={(pillarId, value) =>
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            brief_fields: prev.brief_fields.map((f) =>
-                              f.pillar_id === pillarId
-                                ? {
-                                    ...f,
-                                    value,
-                                    status: value === "To be confirmed" ? "missing" : "confirmed",
-                                    edited_by_builder: true,
-                                  }
-                                : f,
-                            ),
-                          }))
-                        }
-                        onToggleDeliverable={(id) =>
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            confirmed_deliverables: prev.confirmed_deliverables.map((d) =>
-                              d.id === id ? { ...d, checked: !d.checked } : d,
-                            ),
-                          }))
-                        }
-                        onUpdateDeliverable={(id, text) =>
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            confirmed_deliverables: prev.confirmed_deliverables.map((d) =>
-                              d.id === id ? { ...d, text, edited_by_builder: true } : d,
-                            ),
-                          }))
-                        }
-                        onDeleteDeliverable={(id) =>
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            confirmed_deliverables: prev.confirmed_deliverables.filter(
-                              (d) => d.id !== id,
-                            ),
-                          }))
-                        }
-                        onAddDeliverable={(text) => {
-                          const newItem: DeliverableItem = {
-                            id: `manual-${Date.now()}`,
-                            pillar_id: "manual",
-                            pillar_label: "Builder Scope",
-                            text,
-                            source_claim_id: "manual",
-                            quote: "",
-                            original_quote: "",
-                            sanitized_span: null,
-                            original_span: null,
-                            verified: false,
-                            checked: false,
-                            manual: true,
+              <BentoRightPanel
+                audit={activeAudit}
+                activeTab={activeTab}
+                filter={filter}
+                searchQuery={searchQuery}
+                isMerging={isMerging}
+                mergeError={mergeError}
+                mergeRound={mergeRound}
+                followUpText={followUpText}
+                replyTone={replyTone}
+                replyVariant={replyVariant}
+                onTabChange={setActiveTab}
+                onFilterChange={setFilter}
+                onSearchChange={setSearchQuery}
+                onHighlightQuote={setActiveHighlight}
+                onUpdateTriageItem={(id, patch: Partial<TriageItem>) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    triage_items: prev.triage_items.map((item) =>
+                      item.id === id ? { ...item, ...patch } : item,
+                    ),
+                  }))
+                }
+                onUpdateBriefField={(pillarId, value) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    brief_fields: prev.brief_fields.map((f) =>
+                      f.pillar_id === pillarId
+                        ? {
+                            ...f,
+                            value,
+                            status: value === "To be confirmed" ? "missing" : "confirmed",
                             edited_by_builder: true,
-                          };
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            confirmed_deliverables: [...prev.confirmed_deliverables, newItem],
-                          }));
-                        }}
-                        onHighlightQuote={setActiveHighlight}
-                      />
-                    )}
-
-                    {activeTab === "questions" && (
-                      <QuestionsTab
-                        questions={activeAudit.questions}
-                        domainLabel={activeAudit.domain_display_name}
-                        isMerging={isMerging}
-                        mergeError={mergeError}
-                        resolvedPillarLabels={resolvedPillarLabels}
-                        isMerged={activeAudit.is_merged}
-                        onUpdateQuestion={(id, question) =>
-                          updateActiveAudit((prev) => ({
-                            ...prev,
-                            questions: prev.questions.map((q) =>
-                              q.id === id ? { ...q, question, edited_by_builder: true } : q,
-                            ),
-                          }))
-                        }
-                        onCopyClientMessage={handleCopyQuestions}
-                        onExportMarkdown={handleExportMarkdown}
-                        onRunMerge={handleRunMerge}
-                      />
-                    )}
-                  </div>
-                </section>
-              </div>
+                          }
+                        : f,
+                    ),
+                  }))
+                }
+                onToggleDeliverable={(id) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    confirmed_deliverables: prev.confirmed_deliverables.map((d) =>
+                      d.id === id ? { ...d, checked: !d.checked } : d,
+                    ),
+                  }))
+                }
+                onUpdateDeliverable={(id, text) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    confirmed_deliverables: prev.confirmed_deliverables.map((d) =>
+                      d.id === id ? { ...d, text, edited_by_builder: true } : d,
+                    ),
+                  }))
+                }
+                onDeleteDeliverable={(id) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    confirmed_deliverables: prev.confirmed_deliverables.filter(
+                      (d) => d.id !== id,
+                    ),
+                  }))
+                }
+                onAddDeliverable={(text) => {
+                  const newItem: DeliverableItem = {
+                    id: `manual-${Date.now()}`,
+                    pillar_id: "manual",
+                    pillar_label: "Builder Scope",
+                    text,
+                    source_claim_id: "manual",
+                    quote: "",
+                    original_quote: "",
+                    sanitized_span: null,
+                    original_span: null,
+                    verified: false,
+                    checked: false,
+                    manual: true,
+                    edited_by_builder: true,
+                  };
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    confirmed_deliverables: [...prev.confirmed_deliverables, newItem],
+                  }));
+                  showToast("Deliverable added");
+                }}
+                onUpdateQuestion={(id, question) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    questions: prev.questions.map((item) =>
+                      item.id === id ? { ...item, question, edited_by_builder: true } : item,
+                    ),
+                  }))
+                }
+                onToggleQuestionIncluded={(id) =>
+                  updateActiveAudit((prev) => ({
+                    ...prev,
+                    questions: prev.questions.map((item) =>
+                      item.id === id
+                        ? { ...item, included: !(item.included ?? item.is_primary) }
+                        : item,
+                    ),
+                  }))
+                }
+                onFollowUpTextChange={setFollowUpText}
+                onReplyToneChange={(tone) => {
+                  setReplyTone(tone);
+                  setReplyVariant(0);
+                }}
+                onRephraseReply={() => setReplyVariant((v) => v + 1)}
+                onCopyQuestions={handleCopyQuestions}
+                onExportMarkdown={handleExportMarkdown}
+                onRunMerge={handleRunMerge}
+              />
             </div>
-          )}
-        </main>
+          </>
+        )}
       </div>
 
-      {/* Transient Toast */}
+      {/* + New Audit Modal */}
+      {showNewModal && (
+        <NewAuditModal
+          isModal
+          rawText={rawText}
+          domain={domain}
+          maskPii={maskPii}
+          isLoading={isLoading}
+          activeStepIndex={pipelineStep}
+          errorMessage={errorMessage}
+          samples={samples}
+          onClose={() => setShowNewModal(false)}
+          onRawTextChange={setRawText}
+          onDomainChange={setDomain}
+          onToggleMaskPii={() => setMaskPii((prev) => !prev)}
+          onClear={() => {
+            setRawText("");
+            setErrorMessage(null);
+          }}
+          onRunAudit={() => handleRunAudit()}
+          onSelectSample={(sample) => {
+            setRawText(sample.raw_text);
+            setDomain(sample.domain);
+            setErrorMessage(null);
+          }}
+        />
+      )}
+
+      {/* Toast */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full border border-line bg-ink px-4 py-2 text-xs font-semibold text-canvas shadow-editorial"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full border border-line bg-anchor px-4 py-2.5 text-xs font-semibold text-anchor-ink shadow-editorial"
         >
           {toast.toLowerCase().includes("copied") ? (
-            <ClipboardCheck className="h-3.5 w-3.5" />
+            <ClipboardCheck className="h-4 w-4 text-accent" />
           ) : (
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            <CheckCircle2 className="h-4 w-4 text-accent" />
           )}
           <span>{toast}</span>
         </div>

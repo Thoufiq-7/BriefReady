@@ -55,7 +55,7 @@
       "id": "tech_hosting",
       "label": "Tech Stack & Hosting",
       "weight": 10,
-      "priority": "clarify",
+      "priority": "blocker",
       "description": "Preferred platform/CMS, existing domain, hosting account, and analytics setup.",
       "default_question": "Do you already have a domain and hosting provider, and do you have a platform preference (e.g., custom React/Next.js, Webflow, or WordPress)?"
     },

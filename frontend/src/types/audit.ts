@@ -1,7 +1,8 @@
 export type Domain = "web" | "app" | "design";
 export type TriageStatus = "confirmed" | "unclear" | "missing";
 export type ClaimSource = "llm" | "rule_engine";
-export type Priority = "blocker" | "clarify";
+export type Priority = "Blocker" | "Clarify" | "Optional";
+export type GapType = "missing" | "unclear" | "both";
 export type ReadinessBand = "Not Ready" | "Needs Clarification" | "Ready to Quote";
 
 export interface TextSpan {
@@ -25,6 +26,7 @@ export interface VagueSpan {
   pillar_id: string;
   sanitized_span: TextSpan;
   original_span: TextSpan;
+  resolved?: boolean;
 }
 
 export interface TriageItem {
@@ -100,11 +102,23 @@ export interface ClientQuestion {
   id: string;
   pillar_id: string;
   pillar_label: string;
+  covers_pillars: string[];
+  covers_pillar_labels: string[];
   priority: Priority;
+  gap_type: GapType;
+  is_primary: boolean;
   question: string;
   reason: string;
   source: ClaimSource;
   edited_by_builder?: boolean;
+  included?: boolean;
+}
+
+export interface QuestionCoverage {
+  total_unresolved_pillars: number;
+  covered_by_primary_count: number;
+  covered_by_all_count: number;
+  uncovered_pillars: string[];
 }
 
 export interface VerificationSummary {
@@ -160,6 +174,7 @@ export interface AuditResponse {
   brief_fields: BriefField[];
   confirmed_deliverables: DeliverableItem[];
   questions: ClientQuestion[];
+  question_coverage: QuestionCoverage;
   contradictions: ContradictionItem[];
   resolved_pillars: string[];
   is_merged: boolean;

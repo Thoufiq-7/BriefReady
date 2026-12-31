@@ -10,16 +10,22 @@ export default {
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       colors: {
-        canvas: "var(--br-canvas)",
-        surface: "var(--br-surface)",
-        subtle: "var(--br-subtle)",
+        canvas: "var(--bg-canvas)",
+        surface: "var(--bg-surface)",
+        subtle: "var(--bg-subtle)",
         line: "var(--br-border)",
+        "line-inner": "var(--br-border-inner)",
         ink: "var(--br-ink)",
         muted: "var(--br-muted)",
+        label: "var(--br-label)",
+        anchor: {
+          DEFAULT: "var(--br-anchor)",
+          ink: "var(--br-anchor-ink)",
+        },
         accent: {
           DEFAULT: "var(--br-accent)",
-          ink: "var(--br-accent-ink)",
           hover: "var(--br-accent-hover)",
+          ink: "var(--br-accent-ink)",
         },
         highlight: "var(--br-highlight)",
         confirmed: {
@@ -44,8 +50,8 @@ export default {
         },
       },
       boxShadow: {
-        editorial: "0 18px 46px -22px var(--br-shadow)",
-        card: "0 6px 24px -12px var(--br-shadow)",
+        editorial: "0 18px 42px -20px var(--br-shadow)",
+        card: "0 6px 20px -10px var(--br-shadow)",
       },
     },
   },

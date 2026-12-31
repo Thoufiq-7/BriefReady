@@ -112,9 +112,12 @@ def test_vague_terms_missed_by_llm_are_deterministically_injected():
     assert len(rule_unclear) >= 6
     assert all(t.verified for t in rule_unclear)
 
-    # Unresolved pillars are forced to "To be confirmed" and questions capped between 4 and 6
+    # Unresolved pillars are forced to "To be confirmed": max 6 primary + overflow optional (100% covered)
     assert all(bf.value == "To be confirmed" for bf in result["brief_fields"])
-    assert 4 <= len(result["questions"]) <= 6
+    primary_qs = [q for q in result["questions"] if q.is_primary]
+    assert 4 <= len(primary_qs) <= 6
+    assert len(result["questions"]) == 10
+    assert result["question_coverage"].uncovered_pillars == []
 
 
 def test_contradictions_verify_both_quotes_and_flag_unverified():
@@ -201,3 +204,186 @@ def test_masked_pii_quotes_map_back_to_original_spans():
     item = next(t for t in result["triage_items"] if t.status == "confirmed")
     assert raw_text[item.original_span.start : item.original_span.end] == "Final launch date is 15 July 2027"
     assert masked.masked_text[item.sanitized_span.start : item.sanitized_span.end] == "Final launch date is 15 July 2027"
+
+
+def test_cafe_message_full_pillar_coverage_includes_missing_blockers_in_primary():
+    """Neighborhood cafe message (2 Confirmed, 5 Unclear, 3 Missing) MUST cover 100% of gaps."""
+    raw_text = (
+        "Hey! Got your number from Priya. We're opening a neighborhood roastery and cafe and need a "
+        "modern, clean, responsive website ASAP with our menu & booking flow so guests can browse drinks "
+        "and reserve tables online. Keep it simple and user-friendly on phones, maybe gallery, events, etc. "
+        "Can you ping me on +91 98765 43210 or email maya.roasters@example.com with a quick affordable "
+        "estimate? Will send photos and details soon!"
+    )
+    masked = mask_pii(raw_text)
+    extraction = LLMExtraction(
+        claims=[
+            LLMClaim(
+                pillar_id="project_goal",
+                status="confirmed",
+                title="Browse drinks and book tables",
+                summary="Let guests browse drinks and reserve tables online",
+                quote="guests can browse drinks and reserve tables online",
+                deliverable_text="Drink menu browsing and table booking flow",
+            ),
+            LLMClaim(
+                pillar_id="core_features",
+                status="confirmed",
+                title="Menu & booking flow",
+                summary="Menu display and table reservation flow",
+                quote="menu & booking flow",
+                deliverable_text="Digital menu and table reservation integration",
+            ),
+            LLMClaim(
+                pillar_id="pages_screens",
+                status="unclear",
+                title="Tentative extra sections",
+                summary="Gallery, events, and etc. are tentative",
+                quote="maybe gallery, events, etc.",
+            ),
+            LLMClaim(
+                pillar_id="content_ownership",
+                status="unclear",
+                title="Photos arriving soon",
+                summary="Photos promised later; copy owner unstated",
+                quote="Will send photos and details soon",
+            ),
+            LLMClaim(
+                pillar_id="design_direction",
+                status="unclear",
+                title="Vague modern/clean styling",
+                summary="No brand assets or references provided",
+                quote="modern, clean, responsive",
+            ),
+            LLMClaim(
+                pillar_id="timeline",
+                status="unclear",
+                title="Urgent ASAP wording",
+                summary="No target launch date provided",
+                quote="ASAP",
+            ),
+            LLMClaim(
+                pillar_id="budget",
+                status="unclear",
+                title="Vague affordable budget",
+                summary="No numeric budget ceiling",
+                quote="affordable",
+            ),
+        ],
+        contradictions=[],
+        # Simulate LLM only emitting questions for 4 unclear pillars and skipping all 3 missing ones!
+        questions=[
+            LLMQuestion(pillar_id="pages_screens", priority="blocker", question="Which exact pages do you need?", reason="Unbounded sitemap."),
+            LLMQuestion(pillar_id="timeline", priority="blocker", question="What exact launch date?", reason="ASAP is vague."),
+            LLMQuestion(pillar_id="budget", priority="blocker", question="What budget range?", reason="Affordable is vague."),
+            LLMQuestion(pillar_id="design_direction", priority="clarify", question="Share 2-3 visual references?", reason="Modern is subjective."),
+        ],
+    )
+
+    result = verify_and_build_audit(
+        extraction=extraction,
+        original_text=raw_text,
+        verification_text=masked.masked_text,
+        domain="web",
+        mask_pii_applied=True,
+        pii_redactions_count=masked.redactions_count,
+        pii_summary=masked.pii_summary,
+        mappings=masked.mappings,
+        model_used="test-model",
+    )
+
+    unresolved = {bf.pillar_id for bf in result["brief_fields"] if bf.status in ("missing", "unclear")}
+    assert len(unresolved) == 8
+    missing_pillars = {bf.pillar_id for bf in result["brief_fields"] if bf.status == "missing"}
+    assert {"tech_hosting", "target_audience", "definition_of_done"} == missing_pillars
+
+    coverage = result["question_coverage"]
+    assert coverage.total_unresolved_pillars == 8
+    assert coverage.uncovered_pillars == []
+    assert coverage.covered_by_all_count == 8
+
+    # Every unresolved pillar must appear inside covers_pillars of at least one returned question
+    all_covered = {pid for q in result["questions"] for pid in q.covers_pillars}
+    assert unresolved.issubset(all_covered)
+
+    # Top primary questions capped at <= 6 and MUST include at least one missing blocker (tech_hosting or definition_of_done)
+    primary = [q for q in result["questions"] if q.is_primary]
+    overflow = [q for q in result["questions"] if not q.is_primary]
+    assert len(primary) <= 6
+    assert len(overflow) >= 2
+    assert all(q.priority == "Optional" for q in overflow)
+
+    primary_covered = {pid for q in primary for pid in q.covers_pillars}
+    assert bool(primary_covered & {"tech_hosting", "definition_of_done"})
+
+
+def test_merged_followup_suppresses_resolved_vague_term_reinjection():
+    """Confirming design_direction in [CLIENT FOLLOW-UP] suppresses 'modern' re-injection."""
+    initial = "[INITIAL REQUEST]\nNeed a modern cafe website ASAP with Home and Menu pages."
+    followup_marker = "[CLIENT FOLLOW-UP]"
+    combined = (
+        f"{initial}\n\n{followup_marker}\n"
+        "Reference sites we love: https://roastlab.example and https://brewco.example. Use our existing logo."
+    )
+    followup_offset = combined.index(followup_marker) + len(followup_marker)
+
+    extraction = LLMExtraction(
+        claims=[
+            # Stale unclear item from initial request — must be dropped after follow-up confirms pillar
+            LLMClaim(
+                pillar_id="design_direction",
+                status="unclear",
+                title="Vague modern adjective",
+                summary="Modern has no concrete references.",
+                quote="modern",
+            ),
+            # Follow-up confirms design_direction concretely
+            LLMClaim(
+                pillar_id="design_direction",
+                status="confirmed",
+                title="Concrete reference sites & existing logo",
+                summary="Follow roastlab.example and brewco.example with existing logo",
+                quote="Reference sites we love: https://roastlab.example and https://brewco.example. Use our existing logo.",
+                deliverable_text="Visual design aligned to provided reference sites and existing logo",
+            ),
+        ],
+        contradictions=[],
+        questions=[],
+    )
+
+    result = verify_and_build_audit(
+        extraction=extraction,
+        original_text=combined,
+        verification_text=combined,
+        domain="web",
+        mask_pii_applied=False,
+        pii_redactions_count=0,
+        pii_summary=[],
+        mappings=[],
+        model_used="test-model",
+        is_merged=True,
+        followup_start_offset=followup_offset,
+    )
+
+    # 'modern' span stays marked resolved=True and is NOT re-injected as unclear
+    modern_span = next(v for v in result["vague_spans"] if v.term.lower() == "modern")
+    assert modern_span.resolved is True
+
+    design_unclear = [
+        t for t in result["triage_items"] if t.pillar_id == "design_direction" and t.status == "unclear"
+    ]
+    assert design_unclear == []
+
+    # No fallback question should be generated for design_direction
+    design_questions = [q for q in result["questions"] if "design_direction" in q.covers_pillars]
+    assert design_questions == []
+
+    # Meanwhile, unresolved 'ASAP' on timeline MUST still be flagged as active vague term
+    asap_span = next(v for v in result["vague_spans"] if v.term.lower() == "asap")
+    assert asap_span.resolved is False
+    timeline_unclear = [
+        t for t in result["triage_items"] if t.pillar_id == "timeline" and t.status == "unclear"
+    ]
+    assert len(timeline_unclear) == 1
+
+

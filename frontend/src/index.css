@@ -3,78 +3,88 @@
 @tailwind utilities;
 
 :root {
-  /* Light Mode — "Warm Vellum & Deep Pine" (strictly no pure #FFFFFF / #000000) */
-  --br-canvas: #f5f2eb;
-  --br-surface: #fbf9f4;
-  --br-subtle: #eae5da;
-  --br-border: #ddd6c7;
-  --br-ink: #1c201e;
-  --br-muted: #5a605c;
-  --br-accent: #1e4d3b;
-  --br-accent-hover: #173c2e;
-  --br-accent-ink: #f5f2eb;
-  --br-highlight: #c46d4e;
-  --br-shadow: rgba(28, 32, 30, 0.14);
+  /* Light Mode — "Studio Mist, Chalk & Signal Persimmon" */
+  --bg-canvas: #eaecef;
+  --bg-surface: #fafbfb;
+  --bg-subtle: #f2f4f7;
+  --br-border: #dfe3e9;
+  --br-border-inner: #e2e6ed;
+  --br-ink: #14161a;
+  --br-muted: #4b5260;
+  --br-label: #5f6675;
+  --br-anchor: #15171b;
+  --br-anchor-ink: #f5f7fa;
+  --br-accent: #c84312;
+  --br-accent-hover: #b33b0f;
+  --br-accent-ink: #fafbfb;
+  --br-accent-gauge: #ea541b;
+  --br-highlight: #ea541b;
+  --br-shadow: rgba(20, 22, 26, 0.12);
 
-  /* Semantic Triage — Accessible Light */
-  --br-confirmed-bg: #e3f1ea;
-  --br-confirmed-text: #175941;
-  --br-confirmed-border: #b9dacb;
-  --br-unclear-bg: #f8eed8;
-  --br-unclear-text: #8a5a12;
-  --br-unclear-border: #e5d1a4;
-  --br-missing-bg: #f7e4df;
-  --br-missing-text: #9a3b26;
-  --br-missing-border: #e4beb4;
-  --br-proof-bg: #e4eff0;
-  --br-proof-text: #1e5663;
-  --br-proof-border: #bcd3d6;
+  /* Accessible Semantic Triage — Light */
+  --br-confirmed-bg: #e6f7f0;
+  --br-confirmed-border: #7dd3b0;
+  --br-confirmed-text: #0e5a3e;
+  --br-unclear-bg: #fef5e1;
+  --br-unclear-border: #f1c46d;
+  --br-unclear-text: #8a5006;
+  --br-missing-bg: #fdecef;
+  --br-missing-border: #f3a2b3;
+  --br-missing-text: #9b1c38;
+  --br-proof-bg: #e9f3fe;
+  --br-proof-border: #93c5fd;
+  --br-proof-text: #1d4ed8;
 }
 
 .dark {
-  /* Dark Mode — "Smoked Basalt & Muted Sage-Chartreuse" */
-  --br-canvas: #121413;
-  --br-surface: #1a1d1b;
-  --br-subtle: #232725;
-  --br-border: #2e3430;
-  --br-ink: #efece5;
-  --br-muted: #99a09b;
-  --br-accent: #c7da6e;
-  --br-accent-hover: #d4e486;
-  --br-accent-ink: #121413;
-  --br-highlight: #de7e5d;
-  --br-shadow: rgba(12, 14, 13, 0.55);
+  /* Dark Mode — "Layered Graphite, Elevated Slate & Warm Tangelo" */
+  --bg-canvas: #0e1014;
+  --bg-surface: #161920;
+  --bg-subtle: #1f242e;
+  --br-border: #262b36;
+  --br-border-inner: #303846;
+  --br-ink: #f2f5f9;
+  --br-muted: #b8c1d0;
+  --br-label: #8a94a6;
+  --br-anchor: #edf0f5;
+  --br-anchor-ink: #111318;
+  --br-accent: #f36835;
+  --br-accent-hover: #ff7a4a;
+  --br-accent-ink: #111318;
+  --br-accent-gauge: #f36835;
+  --br-highlight: #f36835;
+  --br-shadow: rgba(4, 6, 10, 0.55);
 
-  /* Semantic Triage — Accessible Dark */
-  --br-confirmed-bg: #182b23;
-  --br-confirmed-text: #7bd3a8;
-  --br-confirmed-border: #264537;
-  --br-unclear-bg: #2d2516;
-  --br-unclear-text: #e8b85f;
-  --br-unclear-border: #4d3e23;
-  --br-missing-bg: #2e1b18;
-  --br-missing-text: #ec8b74;
-  --br-missing-border: #522e28;
-  --br-proof-bg: #16272b;
-  --br-proof-text: #7ac3d0;
-  --br-proof-border: #244047;
+  /* Accessible Semantic Triage — Dark */
+  --br-confirmed-bg: #123328;
+  --br-confirmed-border: #237d5e;
+  --br-confirmed-text: #6ee7b7;
+  --br-unclear-bg: #352811;
+  --br-unclear-border: #9e6e19;
+  --br-unclear-text: #fcd34d;
+  --br-missing-bg: #391a21;
+  --br-missing-border: #b3425a;
+  --br-missing-text: #fda4af;
+  --br-proof-bg: #152a42;
+  --br-proof-border: #3572b0;
+  --br-proof-text: #7dd3fc;
 }
 
 @layer base {
   html {
-    background-color: var(--br-canvas);
+    background-color: var(--bg-canvas);
     color: var(--br-ink);
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--br-canvas);
+    background-color: var(--bg-canvas);
     color: var(--br-ink);
     -webkit-font-smoothing: antialiased;
     transition:
-      background-color 220ms ease,
-      color 220ms ease;
+      background-color 200ms ease,
+      color 200ms ease;
   }
 
   ::selection {
@@ -83,13 +93,21 @@
   }
 }
 
-/* Very subtle warm architectural grid texture for editorial sections */
 .editorial-paper-rule {
-  background-image: linear-gradient(to right, color-mix(in srgb, var(--br-border) 38%, transparent) 1px, transparent 1px);
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--br-border) 50%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 96px 100%;
 }
 
-/* Restrained custom scrollbars for split panes */
+/* Sleek thin custom scrollbars for independent fixed-height panes */
+.pane-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--br-border-inner) transparent;
+}
+
 .pane-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -100,15 +118,14 @@
 }
 
 .pane-scroll::-webkit-scrollbar-thumb {
-  background: var(--br-border);
+  background: var(--br-border-inner);
   border-radius: 9999px;
 }
 
 .pane-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--br-muted);
+  background: var(--br-label);
 }
 
-/* Ochre wavy underline for vague scope trigger terms */
 .vague-underline {
   text-decoration: underline wavy var(--br-unclear-text);
   text-underline-offset: 4px;
@@ -117,7 +134,7 @@
 
 @keyframes quotePulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--br-accent) 48%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--br-accent-gauge) 55%, transparent);
   }
   70% {
     box-shadow: 0 0 0 7px transparent;

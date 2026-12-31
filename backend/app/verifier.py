@@ -20,7 +20,10 @@ from .schemas import (
     ContradictionItem,
     DeliverableItem,
     Domain,
+    GapType,
     LLMExtraction,
+    Priority,
+    QuestionCoverage,
     TriageItem,
     TextSpan,
     VagueSpan,
@@ -509,9 +512,37 @@ def verify_and_build_audit(
             )
 
     # ------------------------------------------------------------------
-    # Stage 4: Deterministic Vague-Term Scanner & Injection
+    # Stage 3C: Drop stale [INITIAL REQUEST] unclear claims superseded by [CLIENT FOLLOW-UP]
     # ------------------------------------------------------------------
-    vague_spans = scan_vague_terms(
+    confirmed_pillars_with_proof = {
+        item.pillar_id
+        for item in triage_items
+        if item.status == "confirmed" and item.verified
+    }
+    followup_confirmed_pillars = {
+        item.pillar_id
+        for item in triage_items
+        if item.status == "confirmed" and item.verified and item.resolved_in_followup
+    }
+    if is_merged and followup_start_offset is not None and followup_confirmed_pillars:
+        triage_items = [
+            item
+            for item in triage_items
+            if not (
+                item.status == "unclear"
+                and not item.demoted
+                and item.pillar_id in followup_confirmed_pillars
+                and (
+                    item.sanitized_span is None
+                    or item.sanitized_span.start < followup_start_offset
+                )
+            )
+        ]
+
+    # ------------------------------------------------------------------
+    # Stage 4: Deterministic Vague-Term Scanner & Pillar-Aware Injection
+    # ------------------------------------------------------------------
+    raw_vague_spans = scan_vague_terms(
         verification_text=verification_text,
         original_text=original_text,
         domain=domain,
@@ -519,11 +550,18 @@ def verify_and_build_audit(
         mappings=mappings,
     )
 
+    vague_spans: List[VagueSpan] = []
     unclear_items = [item for item in triage_items if item.status == "unclear"]
     injected_terms_seen = set()
     vague_question_candidates: List[Tuple[str, str, str, str]] = []
 
-    for vague in vague_spans:
+    for vague in raw_vague_spans:
+        is_resolved = vague.pillar_id in confirmed_pillars_with_proof
+        if is_resolved:
+            vague_spans.append(vague.model_copy(update={"resolved": True}))
+            continue
+
+        vague_spans.append(vague)
         term_key = vague.term.lower()
         if term_key in injected_terms_seen:
             continue
@@ -669,120 +707,268 @@ def verify_and_build_audit(
         )
 
     # ------------------------------------------------------------------
-    # Stage 6B: Deduplicated & Prioritised Client Questions (4-6 Max)
+    # Stage 6B: Full-Coverage Client Questions (Balanced Top-6 Primary, ZERO Dropped Gaps)
     # ------------------------------------------------------------------
-    confirmed_pillar_ids = {bf.pillar_id for bf in brief_fields if bf.status == "confirmed"}
+    high_impact_blocker_ids = {
+        "pages_screens",
+        "screens_assets",
+        "platforms",
+        "core_features",
+        "tech_hosting",
+        "backend_integrations",
+        "deliverables_format",
+        "auth_roles",
+        "timeline",
+        "budget",
+        "content_ownership",
+        "definition_of_done",
+    }
 
-    candidates: List[Tuple[int, int, str, str, str, str, str]] = []
-    # tuple: (priority_rank, -weight, pillar_id, priority, question, reason, source)
+    unresolved_status: Dict[str, str] = {
+        bf.pillar_id: bf.status
+        for bf in brief_fields
+        if bf.status in ("missing", "unclear")
+    }
+    unresolved_ids = set(unresolved_status.keys())
+
+    def compute_gap_type(pillar_ids: List[str]) -> GapType:
+        statuses = {unresolved_status[pid] for pid in pillar_ids if pid in unresolved_status}
+        if "missing" in statuses and "unclear" in statuses:
+            return "both"
+        if "missing" in statuses:
+            return "missing"
+        return "unclear"
+
+    def normalize_priority(raw_prio: Optional[str], fallback_pid: str) -> Priority:
+        p = (raw_prio or "").strip().lower()
+        if p == "blocker":
+            return "Blocker"
+        if p == "clarify":
+            return "Clarify"
+        if p == "optional":
+            return "Optional"
+        meta_prio = str(pillars_by_id[fallback_pid]["priority"]).lower()
+        return "Blocker" if meta_prio == "blocker" else "Clarify"
+
+    # Candidate record dict
+    raw_candidates: List[Dict[str, Any]] = []
+    covered_by_llm: set[str] = set()
+
+    # 1. Normalize LLM questions (multi-pillar safe, capped at 2 canonical pillars per question)
     for q in extraction.questions:
-        pid = _resolve_pillar_id(q.pillar_id, domain, pillars_by_id)
-        if pid in confirmed_pillar_ids and verified_contradictions_count == 0:
-            continue
         q_text = q.question.strip()
         if not q_text:
             continue
-        p_meta = pillars_by_id[pid]
-        prio = q.priority if q.priority in ("blocker", "clarify") else p_meta["priority"]
-        candidates.append(
-            (
-                0 if prio == "blocker" else 1,
-                -int(p_meta["weight"]),
-                pid,
-                prio,
-                q_text,
-                q.reason.strip() or p_meta["description"],
-                "llm",
-            )
-        )
-
-    # Rulebook fallback questions for missing/unclear pillars
-    for bf in brief_fields:
-        if bf.status == "confirmed":
+        raw_pids = [q.pillar_id, *(q.covers_pillars or [])]
+        resolved_pids: List[str] = []
+        for rp in raw_pids:
+            if not rp:
+                continue
+            pid = _resolve_pillar_id(rp, domain, pillars_by_id)
+            if pid not in resolved_pids:
+                if pid in unresolved_ids or verified_contradictions_count > 0:
+                    resolved_pids.append(pid)
+            if len(resolved_pids) >= 2:
+                break
+        if not resolved_pids:
             continue
-        p_meta = pillars_by_id[bf.pillar_id]
-        prio = "blocker" if bf.status == "missing" and p_meta["priority"] == "blocker" else p_meta["priority"]
-        candidates.append(
-            (
-                0 if prio == "blocker" else 1,
-                -int(p_meta["weight"]),
-                bf.pillar_id,
-                prio,
-                p_meta["default_question"],
-                f"Required {rulebook['display_name']} pillar currently marked To be confirmed.",
-                "rule_engine",
-            )
+
+        primary_pid = resolved_pids[0]
+        prio = normalize_priority(q.priority, primary_pid)
+        gap_type = compute_gap_type(resolved_pids)
+        for pid in resolved_pids:
+            if pid in unresolved_ids:
+                covered_by_llm.add(pid)
+        raw_candidates.append(
+            {
+                "pillar_id": primary_pid,
+                "covers_pillars": resolved_pids,
+                "priority": prio,
+                "gap_type": gap_type,
+                "question": q_text,
+                "reason": q.reason.strip() or pillars_by_id[primary_pid]["description"],
+                "source": "llm",
+            }
         )
 
-    # Vague term follow-up questions
-    for pid, prio, q_text, reason in vague_question_candidates:
-        if pid in confirmed_pillar_ids:
-            continue
+    # 2. Deterministic Coverage Enforcer: add rulebook default question for EVERY uncovered gap
+    missing_from_llm = [pid for pid in unresolved_status if pid not in covered_by_llm]
+    for pid in missing_from_llm:
         p_meta = pillars_by_id[pid]
-        candidates.append(
-            (
-                0 if prio == "blocker" else 1,
-                -int(p_meta["weight"]),
-                pid,
-                prio,
-                q_text,
-                reason,
-                "rule_engine",
-            )
+        gap = compute_gap_type([pid])
+        prio: Priority = (
+            "Blocker"
+            if (p_meta["priority"] == "blocker" or pid in high_impact_blocker_ids)
+            else "Clarify"
+        )
+        # Prefer vague-term prompt wording when pillar is unclear and has a specific injected note
+        vague_match = next(
+            (vq for vq in vague_question_candidates if vq[0] == pid),
+            None,
+        )
+        q_text = vague_match[2] if (gap == "unclear" and vague_match) else p_meta["default_question"]
+        reason = (
+            vague_match[3]
+            if (gap == "unclear" and vague_match)
+            else f"Unresolved {rulebook['display_name']} pillar ({gap}) currently locked as To be confirmed."
+        )
+        raw_candidates.append(
+            {
+                "pillar_id": pid,
+                "covers_pillars": [pid],
+                "priority": prio,
+                "gap_type": gap,
+                "question": q_text,
+                "reason": reason,
+                "source": "rule_engine",
+            }
         )
 
-    candidates.sort(key=lambda row: (row[0], row[1], 0 if row[6] == "llm" else 1))
+    # Deduplicate near-identical question strings while keeping broader covers_pillars
+    deduped_candidates: List[Dict[str, Any]] = []
+    seen_q_keys: set[str] = set()
+    # Sort LLM first so richer phrasing wins dedupe
+    for cand in sorted(raw_candidates, key=lambda c: (0 if c["source"] == "llm" else 1, -len(c["covers_pillars"]))):
+        q_key = _normalize_question_key(cand["question"])
+        if not q_key or q_key in seen_q_keys:
+            continue
+        seen_q_keys.add(q_key)
+        deduped_candidates.append(cand)
 
+    def candidate_rank(c: Dict[str, Any]) -> Tuple[int, int, int, int]:
+        covers = c["covers_pillars"]
+        has_high_blocker = any(pid in high_impact_blocker_ids for pid in covers) or c["priority"] == "Blocker"
+        total_wt = sum(int(pillars_by_id[pid]["weight"]) for pid in covers)
+        max_wt = max(int(pillars_by_id[pid]["weight"]) for pid in covers)
+        return (
+            0 if has_high_blocker else 1,
+            -len(covers),
+            -(max_wt * 2 + total_wt),
+            0 if c["source"] == "llm" else 1,
+        )
+
+    ordered_candidates = sorted(deduped_candidates, key=candidate_rank)
+
+    # Smart Primary Selection (Max 6 primary, balancing BOTH missing & unclear blockers)
+    MAX_PRIMARY = 6
+    primary_indices: List[int] = []
+    primary_covered: set[str] = set()
+
+    def pick_best(predicate) -> Optional[int]:
+        best_idx: Optional[int] = None
+        best_score: Optional[Tuple[int, int, int, int, int]] = None
+        for idx, cand in enumerate(ordered_candidates):
+            if idx in primary_indices:
+                continue
+            if not predicate(cand):
+                continue
+            newly_covered = [pid for pid in cand["covers_pillars"] if pid in unresolved_ids and pid not in primary_covered]
+            if not newly_covered and primary_covered != unresolved_ids:
+                continue
+            base = candidate_rank(cand)
+            score = (-len(newly_covered), base[0], base[1], base[2], base[3])
+            if best_score is None or score < best_score:
+                best_score = score
+                best_idx = idx
+        return best_idx
+
+    has_missing = any(st == "missing" for st in unresolved_status.values())
+    has_unclear = any(st == "unclear" for st in unresolved_status.values())
+
+    # Guarantee representation of BOTH missing and unclear blockers in the top 6
+    if has_missing:
+        idx_m = pick_best(lambda c: c["gap_type"] in ("missing", "both"))
+        if idx_m is not None:
+            primary_indices.append(idx_m)
+            primary_covered.update(pid for pid in ordered_candidates[idx_m]["covers_pillars"] if pid in unresolved_ids)
+
+    if has_unclear and len(primary_indices) < MAX_PRIMARY:
+        idx_u = pick_best(lambda c: c["gap_type"] in ("unclear", "both"))
+        if idx_u is not None:
+            primary_indices.append(idx_u)
+            primary_covered.update(pid for pid in ordered_candidates[idx_u]["covers_pillars"] if pid in unresolved_ids)
+
+    # Second pass: prefer high-weight missing blocker (e.g., Tech Stack & Hosting / Definition of Done)
+    if has_missing and len(primary_indices) < MAX_PRIMARY:
+        idx_m2 = pick_best(
+            lambda c: any(
+                unresolved_status.get(pid) == "missing" and pid in high_impact_blocker_ids
+                for pid in c["covers_pillars"]
+            )
+        )
+        if idx_m2 is not None:
+            primary_indices.append(idx_m2)
+            primary_covered.update(pid for pid in ordered_candidates[idx_m2]["covers_pillars"] if pid in unresolved_ids)
+
+    # Fill remaining primary slots up to 6 with highest-impact candidates covering new unresolved gaps
+    while len(primary_indices) < MAX_PRIMARY:
+        nxt = pick_best(lambda _c: True)
+        if nxt is None:
+            break
+        primary_indices.append(nxt)
+        primary_covered.update(pid for pid in ordered_candidates[nxt]["covers_pillars"] if pid in unresolved_ids)
+
+    primary_set = set(primary_indices)
+
+    # Never drop overflow questions covering remaining unresolved pillars!
     questions: List[ClientQuestion] = []
-    used_pillars = set()
-    used_q_keys = set()
-    overflow: List[Tuple[int, int, str, str, str, str, str]] = []
+    all_covered_pillars: set[str] = set()
 
-    for row in candidates:
-        _, _, pid, prio, q_text, reason, source = row
-        q_key = _normalize_question_key(q_text)
-        if not q_key or q_key in used_q_keys:
-            continue
-        if pid in used_pillars:
-            overflow.append(row)
-            continue
-        used_pillars.add(pid)
-        used_q_keys.add(q_key)
+    # Add primary questions first in balanced priority order
+    for idx in primary_indices:
+        cand = ordered_candidates[idx]
+        covers = cand["covers_pillars"]
+        all_covered_pillars.update(pid for pid in covers if pid in unresolved_ids)
         questions.append(
             ClientQuestion(
                 id=f"q-{len(questions) + 1}",
-                pillar_id=pid,
-                pillar_label=pillars_by_id[pid]["label"],
-                priority=prio,  # type: ignore[arg-type]
-                question=q_text,
-                reason=reason,
-                source=source,  # type: ignore[arg-type]
+                pillar_id=cand["pillar_id"],
+                pillar_label=pillars_by_id[cand["pillar_id"]]["label"],
+                covers_pillars=covers,
+                covers_pillar_labels=[pillars_by_id[pid]["label"] for pid in covers],
+                priority=cand["priority"],
+                gap_type=cand["gap_type"],
+                is_primary=True,
+                question=cand["question"],
+                reason=cand["reason"],
+                source=cand["source"],
             )
         )
-        if len(questions) >= 6:
-            break
 
-    # Ensure up to 4 actionable questions if unresolved gaps exist and dedupe dropped below 4
-    if len(questions) < 4:
-        for row in overflow:
-            _, _, pid, prio, q_text, reason, source = row
-            q_key = _normalize_question_key(q_text)
-            if not q_key or q_key in used_q_keys:
-                continue
-            used_q_keys.add(q_key)
-            questions.append(
-                ClientQuestion(
-                    id=f"q-{len(questions) + 1}",
-                    pillar_id=pid,
-                    pillar_label=pillars_by_id[pid]["label"],
-                    priority=prio,  # type: ignore[arg-type]
-                    question=q_text,
-                    reason=reason,
-                    source=source,  # type: ignore[arg-type]
-                )
+    # Add overflow questions (is_primary=False, priority="Optional") for any remaining unresolved pillar
+    for idx, cand in enumerate(ordered_candidates):
+        if idx in primary_set:
+            continue
+        uncovered_here = [
+            pid for pid in cand["covers_pillars"] if pid in unresolved_ids and pid not in all_covered_pillars
+        ]
+        if not uncovered_here:
+            continue
+        covers = cand["covers_pillars"]
+        all_covered_pillars.update(uncovered_here)
+        questions.append(
+            ClientQuestion(
+                id=f"q-{len(questions) + 1}",
+                pillar_id=uncovered_here[0],
+                pillar_label=pillars_by_id[uncovered_here[0]]["label"],
+                covers_pillars=covers,
+                covers_pillar_labels=[pillars_by_id[pid]["label"] for pid in covers],
+                priority="Optional",
+                gap_type=cand["gap_type"],
+                is_primary=False,
+                question=cand["question"],
+                reason=cand["reason"],
+                source=cand["source"],
             )
-            if len(questions) >= 4:
-                break
+        )
+
+    uncovered_pillars = sorted(unresolved_ids - all_covered_pillars)
+    question_coverage = QuestionCoverage(
+        total_unresolved_pillars=len(unresolved_ids),
+        covered_by_primary_count=len(primary_covered),
+        covered_by_all_count=len(all_covered_pillars),
+        uncovered_pillars=uncovered_pillars,
+    )
 
     # Sort triage items cleanly: confirmed -> unclear (demoted first) -> missing
     status_order = {"confirmed": 0, "unclear": 1, "missing": 2}
@@ -811,7 +997,7 @@ def verify_and_build_audit(
         verified_quotes_count=verified_quotes_count,
         hallucinations_blocked_count=hallucinations_blocked_count,
         rule_engine_injected_count=rule_engine_injected_count,
-        vague_terms_count=len(vague_spans),
+        vague_terms_count=sum(1 for v in vague_spans if not v.resolved),
         contradictions_count=len(contradictions),
         verified_contradictions_count=verified_contradictions_count,
         quote_integrity_pct=quote_integrity_pct,
@@ -834,6 +1020,7 @@ def verify_and_build_audit(
         "brief_fields": brief_fields,
         "confirmed_deliverables": confirmed_deliverables,
         "questions": questions,
+        "question_coverage": question_coverage,
         "contradictions": contradictions,
         "resolved_pillars": resolved_pillars,
         "is_merged": is_merged,

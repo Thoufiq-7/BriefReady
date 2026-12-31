@@ -15,9 +15,12 @@ def build_system_prompt(domain_display_name: str, pillars: List[Dict[str, Any]],
     merge_clause = (
         "\n7. MERGED CONVERSATION MODE: The message contains `[INITIAL REQUEST]` followed by "
         "`[CLIENT FOLLOW-UP]`. Evaluate both together. If the follow-up explicitly answers an "
-        "earlier gap, mark it `confirmed` ONLY with an exact verbatim quote from the follow-up "
-        "section. If the follow-up conflicts with the initial request, report it in `contradictions` "
-        "with verbatim quotes from both sections."
+        "earlier gap or provides concrete facts anchoring an earlier vague word (such as 2-3 "
+        "reference sites for \"modern\", an exact calendar date for \"ASAP\", or a numeric range "
+        "for \"affordable\"), mark that pillar `confirmed` using the exact verbatim quote from the "
+        "follow-up section and do NOT retain the earlier vague word in `unclear`. If the follow-up "
+        "conflicts with the initial request, report it in `contradictions` with verbatim quotes from "
+        "both sections."
         if is_merged
         else ""
     )
@@ -39,8 +42,9 @@ CANONICAL PILLAR IDS FOR THIS DOMAIN (use these exact strings for `pillar_id`):
 {pillar_lines}
 
 QUESTIONS GUIDELINE:
-- Emit 4 to 6 crisp, polite, client-ready questions ordered by highest scoping impact (`blocker` first, then `clarify`).
-- Map every question to the exact canonical `pillar_id` it resolves.
+- Cover BOTH `missing` and `unclear` pillars — NEVER ignore `missing` pillars like Tech Stack & Hosting, Target Audience, or Definition of Done just because many vague terms exist.
+- Populate `covers_pillars` with 1 to 2 canonical unresolved pillar IDs each question resolves (always include `pillar_id`). When more than 6 gaps exist, combine naturally related pillars into one polite question (for example: pair `tech_hosting` with booking/tool setup, `timeline` with `definition_of_done`, or `design_direction` with `target_audience`).
+- Use `priority`: `"Blocker"` for scope/cost/platform/launch blockers, `"Clarify"` for aesthetic or detail ambiguities, and `"Optional"` for lower-impact nice-to-haves.
 - Do NOT ask questions about pillars that are already concretely confirmed unless resolving a contradiction.
 
 Return ONLY valid JSON conforming to the provided response schema."""

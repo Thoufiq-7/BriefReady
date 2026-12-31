@@ -9,7 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 Domain = Literal["web", "app", "design"]
 TriageStatus = Literal["confirmed", "unclear", "missing"]
 ClaimSource = Literal["llm", "rule_engine"]
-Priority = Literal["blocker", "clarify"]
+Priority = Literal["Blocker", "Clarify", "Optional"]
+GapType = Literal["missing", "unclear", "both"]
 ReadinessBand = Literal["Not Ready", "Needs Clarification", "Ready to Quote"]
 
 
@@ -84,10 +85,16 @@ class LLMContradiction(BaseModel):
 
 
 class LLMQuestion(BaseModel):
-    """Client-ready clarifying question mapped to an unresolved pillar."""
+    """Client-ready clarifying question mapped to 1-2 unresolved pillars."""
 
-    pillar_id: str = Field(..., description="Canonical pillar ID this question resolves.")
-    priority: Literal["blocker", "clarify"] = Field(default="blocker")
+    pillar_id: str = Field(..., description="Primary canonical pillar ID this question resolves.")
+    covers_pillars: List[str] = Field(
+        default_factory=list,
+        description="1 to 2 canonical unresolved pillar IDs covered by this question (include pillar_id).",
+    )
+    priority: Literal["Blocker", "Clarify", "Optional", "blocker", "clarify", "optional"] = Field(
+        default="Blocker"
+    )
     question: str = Field(..., description="Single polite, concise, client-ready question.")
     reason: str = Field(..., description="Internal builder note on why this answer matters before quoting.")
 
@@ -128,6 +135,7 @@ class VagueSpan(BaseModel):
     pillar_id: str
     sanitized_span: TextSpan
     original_span: TextSpan
+    resolved: bool = False
 
 
 class TriageItem(BaseModel):
@@ -195,10 +203,21 @@ class ClientQuestion(BaseModel):
     id: str
     pillar_id: str
     pillar_label: str
+    covers_pillars: List[str] = Field(default_factory=list)
+    covers_pillar_labels: List[str] = Field(default_factory=list)
     priority: Priority
+    gap_type: GapType = "missing"
+    is_primary: bool = True
     question: str
     reason: str
     source: ClaimSource
+
+
+class QuestionCoverage(BaseModel):
+    total_unresolved_pillars: int
+    covered_by_primary_count: int
+    covered_by_all_count: int
+    uncovered_pillars: List[str] = Field(default_factory=list)
 
 
 class VerificationSummary(BaseModel):
@@ -254,6 +273,7 @@ class AuditResponse(BaseModel):
     brief_fields: List[BriefField] = Field(default_factory=list)
     confirmed_deliverables: List[DeliverableItem] = Field(default_factory=list)
     questions: List[ClientQuestion] = Field(default_factory=list)
+    question_coverage: QuestionCoverage
     contradictions: List[ContradictionItem] = Field(default_factory=list)
     resolved_pillars: List[str] = Field(default_factory=list)
     is_merged: bool = False
