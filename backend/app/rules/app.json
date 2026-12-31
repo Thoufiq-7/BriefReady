@@ -1,0 +1,87 @@
+{
+  "domain": "app",
+  "display_name": "Mobile / Web App",
+  "total_weight": 100,
+  "pillars": [
+    {
+      "id": "project_goal",
+      "label": "Product Goal",
+      "weight": 12,
+      "priority": "blocker",
+      "description": "Core problem solved and MVP success metric.",
+      "default_question": "What core problem should version 1 solve, and how will you measure whether the MVP is successful?"
+    },
+    {
+      "id": "target_audience",
+      "label": "Target Users",
+      "weight": 8,
+      "priority": "clarify",
+      "description": "Primary user personas and expected usage context.",
+      "default_question": "Who are the main user types (for example: customers, vendors, admins) using the app in v1?"
+    },
+    {
+      "id": "platforms",
+      "label": "Platforms & Devices",
+      "weight": 15,
+      "priority": "blocker",
+      "description": "Exact target platforms: iOS, Android, responsive web, or cross-platform store release.",
+      "default_question": "Which platforms must v1 launch on: iOS, Android, web app, or both mobile stores together?"
+    },
+    {
+      "id": "core_features",
+      "label": "Core MVP Features",
+      "weight": 15,
+      "priority": "blocker",
+      "description": "Must-have user flows strictly required in v1 vs deferred to v2.",
+      "default_question": "What are the 3 to 5 must-have user flows for launch so we can separate v1 essentials from later phases?"
+    },
+    {
+      "id": "auth_roles",
+      "label": "Auth & User Roles",
+      "weight": 10,
+      "priority": "blocker",
+      "description": "Sign-in methods, permissions, admin panels, and account lifecycle.",
+      "default_question": "How should users sign in (email, Google/Apple, OTP), and do you need separate roles such as Admin or Vendor?"
+    },
+    {
+      "id": "backend_integrations",
+      "label": "Backend & Integrations",
+      "weight": 12,
+      "priority": "blocker",
+      "description": "APIs, databases, payments, maps, push notifications, or existing systems.",
+      "default_question": "Do you have an existing backend/API, and which third-party services (payments, maps, SMS, push notifications) are required?"
+    },
+    {
+      "id": "design_direction",
+      "label": "UI / Design Readiness",
+      "weight": 8,
+      "priority": "clarify",
+      "description": "Existing wireframes, Figma files, or design system expectations.",
+      "default_question": "Do you already have wireframes or Figma designs ready, or should UI/UX design be scoped as part of this build?"
+    },
+    {
+      "id": "timeline",
+      "label": "Timeline & Milestones",
+      "weight": 10,
+      "priority": "blocker",
+      "description": "Target beta/launch dates and app store review buffers.",
+      "default_question": "What is your target date for a testable beta and public launch, keeping app store review timelines in mind?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget Range",
+      "weight": 5,
+      "priority": "blocker",
+      "description": "Total MVP build budget and clarity on ongoing hosting/API costs.",
+      "default_question": "What budget range is allocated for building v1 (separate from ongoing cloud, SMS, and store account fees)?"
+    },
+    {
+      "id": "definition_of_done",
+      "label": "Release & Handover Criteria",
+      "weight": 5,
+      "priority": "clarify",
+      "description": "Store submission ownership, source code handover, QA devices, and post-launch support.",
+      "default_question": "Does completion mean handing over tested builds or full submission under your Apple/Google developer accounts?"
+    }
+  ]
+}

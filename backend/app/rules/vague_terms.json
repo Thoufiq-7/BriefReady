@@ -1,0 +1,308 @@
+[
+  {
+    "term": "fast loading",
+    "pattern": "\\bfast[-\\s]+loading\\b",
+    "category": "performance",
+    "risk_note": "No measurable target defined (e.g., Core Web Vitals, load time on 4G, or image budget).",
+    "suggested_question": "What performance target matters most for you (e.g., LCP under 2.5s on mobile 4G or passing Lighthouse scores)?",
+    "default_pillar": "definition_of_done",
+    "priority": "clarify"
+  },
+  {
+    "term": "budget-friendly",
+    "pattern": "\\bbudget[-\\s]+friendly\\b",
+    "category": "budget",
+    "risk_note": "Subjective price anchor that means very different amounts to different clients.",
+    "suggested_question": "What concrete budget range feels comfortable for phase one?",
+    "default_pillar": "budget",
+    "priority": "blocker"
+  },
+  {
+    "term": "user-friendly",
+    "pattern": "\\buser[-\\s]+friendly\\b",
+    "category": "ux",
+    "risk_note": "Broad UX expectation with no specific workflows, accessibility targets, or usability criteria.",
+    "suggested_question": "Which user flows currently feel frustrating or need the most simplification?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "world-class",
+    "pattern": "\\bworld[-\\s]+class\\b",
+    "category": "aesthetic",
+    "risk_note": "High-expectation adjective without concrete visual references or quality benchmarks.",
+    "suggested_question": "Which 2-3 live products match the level of craft you are aiming for?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "like Uber",
+    "pattern": "\\blike\\s+uber\\b",
+    "category": "analogy",
+    "risk_note": "Analogy implies huge hidden scope (real-time tracking, dispatch, dual apps, payments, driver ops).",
+    "suggested_question": "Which single part of Uber do you actually need in v1 (e.g., booking form, live map, or driver status) and what can wait?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "like Airbnb",
+    "pattern": "\\blike\\s+airbnb\\b",
+    "category": "analogy",
+    "risk_note": "Analogy hides complex marketplace scope (listings, search filters, calendars, escrow, reviews).",
+    "suggested_question": "Which specific Airbnb workflow is essential for v1—browse & enquire only, or full bookings and payouts?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "like Amazon",
+    "pattern": "\\blike\\s+amazon\\b",
+    "category": "analogy",
+    "risk_note": "Analogy hides enterprise e-commerce scope (catalog search, cart, inventory, multi-vendor, returns).",
+    "suggested_question": "Roughly how many products and checkout features do you need in v1 versus a later phase?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "similar to",
+    "pattern": "\\bsimilar\\s+to\\b",
+    "category": "analogy",
+    "risk_note": "Comparison hides which exact features and screens should be copied vs excluded.",
+    "suggested_question": "Which specific screens or features from that reference are must-haves, and which are out of scope?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "and more",
+    "pattern": "\\band\\s+more\\b",
+    "category": "open_ended",
+    "risk_note": "Open-ended phrase creates unbounded scope creep unless every deliverable is enumerated.",
+    "suggested_question": "Can you list the exact remaining items covered by 'and more' so nothing is missed or assumed?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "something cool",
+    "pattern": "\\bsomething\\s+cool\\b",
+    "category": "aesthetic",
+    "risk_note": "Purely subjective direction increases rework and revision cycles.",
+    "suggested_question": "Could you share 2 concrete examples of styles or layouts you consider a great fit?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "simple sa",
+    "pattern": "\\bsimple\\s+sa\\b",
+    "category": "hinglish_scope",
+    "risk_note": "Informal Hinglish qualifier minimizing effort without locking page or feature counts.",
+    "suggested_question": "When you say 'simple sa', which exact pages and features should be included in the initial scope?",
+    "default_pillar": "pages_screens",
+    "priority": "blocker"
+  },
+  {
+    "term": "modern",
+    "pattern": "\\bmodern\\b",
+    "category": "aesthetic",
+    "risk_note": "Subjective visual term—can mean brutalist, minimalist SaaS, glassmorphic, or editorial.",
+    "suggested_question": "Can you share 2-3 reference sites or products that reflect what 'modern' means to your brand?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "clean",
+    "pattern": "\\bclean\\b",
+    "category": "aesthetic",
+    "risk_note": "Ambiguous style term without defined layout density, typography, or visual hierarchy references.",
+    "suggested_question": "Which reference layouts match the clean look you have in mind (dense dashboard vs airy marketing)?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "simple",
+    "pattern": "\\bsimple\\b",
+    "category": "scope",
+    "risk_note": "Clients often underestimate backend/UI complexity when labeling a project 'simple'.",
+    "suggested_question": "To keep scope accurate, can you list the exact pages/screens and actions required in phase one?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "minimal",
+    "pattern": "\\bminimal\\b",
+    "category": "aesthetic",
+    "risk_note": "Could describe visual whitespace OR a stripped-down feature set.",
+    "suggested_question": "By 'minimal', do you mean a minimalist visual aesthetic, fewer features/pages, or both?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "basic",
+    "pattern": "\\bbasic\\b",
+    "category": "scope",
+    "risk_note": "Unbounded expectation—'basic' auth, dashboard, or e-commerce still carries real engineering effort.",
+    "suggested_question": "What exact functionality counts as 'basic' for launch, and what can safely wait for v2?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "ASAP",
+    "pattern": "\\basap\\b",
+    "category": "timeline",
+    "risk_note": "Urgent phrasing without a calendar date causes misaligned expectations and rush pressure.",
+    "suggested_question": "What exact target date do you need this live, and is there a fixed deadline behind it?",
+    "default_pillar": "timeline",
+    "priority": "blocker"
+  },
+  {
+    "term": "urgent",
+    "pattern": "\\burgent\\b",
+    "category": "timeline",
+    "risk_note": "Signals rush delivery without confirming exact date or whether rush fees/reduced scope apply.",
+    "suggested_question": "What exact date makes this urgent, and would you prefer reducing v1 scope to hit it?",
+    "default_pillar": "timeline",
+    "priority": "blocker"
+  },
+  {
+    "term": "jaldi",
+    "pattern": "\\bjaldi\\b",
+    "category": "timeline",
+    "risk_note": "Informal urgency cue ('soon/quickly' in Hinglish) without a concrete calendar deadline.",
+    "suggested_question": "Which exact date are you hoping to launch by?",
+    "default_pillar": "timeline",
+    "priority": "blocker"
+  },
+  {
+    "term": "soon",
+    "pattern": "\\bsoon\\b",
+    "category": "timeline",
+    "risk_note": "Vague timeframe—could mean 5 days, 3 weeks, or next quarter.",
+    "suggested_question": "Could you share a target calendar week or launch date instead of 'soon'?",
+    "default_pillar": "timeline",
+    "priority": "blocker"
+  },
+  {
+    "term": "fast",
+    "pattern": "\\bfast\\b",
+    "category": "timeline_or_perf",
+    "risk_note": "Unclear whether 'fast' refers to delivery turnaround or runtime performance.",
+    "suggested_question": "Does 'fast' refer to delivery turnaround, site/app load speed, or both—and what target do you expect?",
+    "default_pillar": "timeline",
+    "priority": "clarify"
+  },
+  {
+    "term": "cheap",
+    "pattern": "\\bcheap\\b",
+    "category": "budget",
+    "risk_note": "Signals price sensitivity without giving a usable budget figure to scope against.",
+    "suggested_question": "What exact budget ceiling are you working with so we can prioritize only essential items?",
+    "default_pillar": "budget",
+    "priority": "blocker"
+  },
+  {
+    "term": "affordable",
+    "pattern": "\\baffordable\\b",
+    "category": "budget",
+    "risk_note": "Relative price term that provides no real budget range for estimation.",
+    "suggested_question": "What budget range feels affordable and realistic for phase one?",
+    "default_pillar": "budget",
+    "priority": "blocker"
+  },
+  {
+    "term": "sasta",
+    "pattern": "\\bsasta\\b",
+    "category": "budget",
+    "risk_note": "Informal Hinglish price cue ('inexpensive') without a concrete budget band.",
+    "suggested_question": "What approximate budget range would work for you for this initial version?",
+    "default_pillar": "budget",
+    "priority": "blocker"
+  },
+  {
+    "term": "intuitive",
+    "pattern": "\\bintuitive\\b",
+    "category": "ux",
+    "risk_note": "Subjective UX quality with no concrete user flows, personas, or reference benchmarks.",
+    "suggested_question": "Which user tasks must feel effortless first, and do you have reference flows you like?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "professional",
+    "pattern": "\\bprofessional\\b",
+    "category": "aesthetic",
+    "risk_note": "Generic adjective that does not specify industry tone, typography, or layout expectations.",
+    "suggested_question": "Could you share 2 competitors or websites whose tone feels appropriately professional?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "premium",
+    "pattern": "\\bpremium\\b",
+    "category": "aesthetic",
+    "risk_note": "Often implies custom photography, motion, or bespoke typography outside a basic quote.",
+    "suggested_question": "Does 'premium' imply custom illustrations/animations, editorial photography, or refined visual layout using your assets?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "nice",
+    "pattern": "\\bnice\\b",
+    "category": "aesthetic",
+    "risk_note": "Non-actionable aesthetic descriptor lacking measurable criteria or references.",
+    "suggested_question": "What specific qualities or reference examples would make this feel right to you?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "achha",
+    "pattern": "\\bachh?a\\b",
+    "category": "aesthetic",
+    "risk_note": "Informal Hinglish descriptor ('good/nice') with no concrete reference or success criteria.",
+    "suggested_question": "Can you share 1-2 websites or examples that match the look and feel you have in mind?",
+    "default_pillar": "design_direction",
+    "priority": "clarify"
+  },
+  {
+    "term": "best",
+    "pattern": "\\bbest\\b(?!\\s*,)",
+    "category": "quality",
+    "risk_note": "Undefined superlative without concrete acceptance criteria or comparison benchmarks.",
+    "suggested_question": "Which measurable criteria define the best outcome for you at launch?",
+    "default_pillar": "definition_of_done",
+    "priority": "clarify"
+  },
+  {
+    "term": "scalable",
+    "pattern": "\\bscalable\\b",
+    "category": "architecture",
+    "risk_note": "Undefined load expectations—100 daily users vs 100k concurrent requires very different architecture.",
+    "suggested_question": "What realistic user volume do you expect in the first 6 to 12 months?",
+    "default_pillar": "tech_hosting",
+    "priority": "clarify"
+  },
+  {
+    "term": "responsive",
+    "pattern": "\\bresponsive\\b",
+    "category": "compatibility",
+    "risk_note": "Unclear which breakpoints, tablet views, or minimum devices must be explicitly QA-tested.",
+    "suggested_question": "Which devices/browsers should we prioritize for QA (e.g., iOS Safari, Android Chrome, desktop 1440px)?",
+    "default_pillar": "definition_of_done",
+    "priority": "clarify"
+  },
+  {
+    "term": "etc.",
+    "pattern": "(?<!\\w)etc\\.(?!\\w)",
+    "category": "open_ended",
+    "risk_note": "Unbounded placeholder hides unstated pages, features, or integrations from the estimate.",
+    "suggested_question": "Could you spell out the exact items meant by 'etc.' so everything is clearly quoted?",
+    "default_pillar": "core_features",
+    "priority": "blocker"
+  },
+  {
+    "term": "thoda",
+    "pattern": "\\bthoda\\b",
+    "category": "hinglish_scope",
+    "risk_note": "Vague Hinglish quantifier ('a bit/some') leaving exact quantity or effort undefined.",
+    "suggested_question": "Can you specify the exact scope or count needed rather than a rough amount?",
+    "default_pillar": "core_features",
+    "priority": "clarify"
+  }
+]

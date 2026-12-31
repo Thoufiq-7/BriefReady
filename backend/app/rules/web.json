@@ -1,0 +1,87 @@
+{
+  "domain": "web",
+  "display_name": "Web Project",
+  "total_weight": 100,
+  "pillars": [
+    {
+      "id": "project_goal",
+      "label": "Project Goal",
+      "weight": 12,
+      "priority": "blocker",
+      "description": "Concrete business or user outcome the website must achieve.",
+      "default_question": "What is the single main goal for this website (e.g., generating enquiries, direct sales, or showcasing work)?"
+    },
+    {
+      "id": "target_audience",
+      "label": "Target Audience",
+      "weight": 8,
+      "priority": "clarify",
+      "description": "Who will visit the site and what actions they should take.",
+      "default_question": "Who is the primary audience visiting this site, and which action should they take first?"
+    },
+    {
+      "id": "pages_screens",
+      "label": "Pages / Sections",
+      "weight": 15,
+      "priority": "blocker",
+      "description": "Exact list of pages or sections included in scope.",
+      "default_question": "Which exact pages or sections do you need in phase one (for example: Home, About, Services, Pricing, Contact)?"
+    },
+    {
+      "id": "core_features",
+      "label": "Core Features",
+      "weight": 15,
+      "priority": "blocker",
+      "description": "Specific functional capabilities such as forms, CMS, booking, auth, or payments.",
+      "default_question": "Besides displaying content, which exact features are required at launch (contact form, booking, CMS, login, or payments)?"
+    },
+    {
+      "id": "content_ownership",
+      "label": "Content & Copy Ownership",
+      "weight": 10,
+      "priority": "blocker",
+      "description": "Who writes copy, supplies photos/videos, and handles final proofreading.",
+      "default_question": "Will you be supplying the final copy, images, and product data, or should copywriting/sourcing be included in the quote?"
+    },
+    {
+      "id": "design_direction",
+      "label": "Design & Brand Assets",
+      "weight": 10,
+      "priority": "clarify",
+      "description": "Existing logo, brand guidelines, color palette, or concrete reference URLs.",
+      "default_question": "Do you already have a logo, brand guidelines, and 2-3 reference websites whose layout or style you want to follow?"
+    },
+    {
+      "id": "tech_hosting",
+      "label": "Tech Stack & Hosting",
+      "weight": 10,
+      "priority": "clarify",
+      "description": "Preferred platform/CMS, existing domain, hosting account, and analytics setup.",
+      "default_question": "Do you already have a domain and hosting provider, and do you have a platform preference (e.g., custom React/Next.js, Webflow, or WordPress)?"
+    },
+    {
+      "id": "timeline",
+      "label": "Timeline & Milestones",
+      "weight": 10,
+      "priority": "blocker",
+      "description": "Target launch date, fixed event deadlines, and review turnaround expectations.",
+      "default_question": "What exact launch date are you aiming for, and is it tied to a fixed campaign or event?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget Range",
+      "weight": 5,
+      "priority": "blocker",
+      "description": "Realistic budget band or ceiling to size scope appropriately.",
+      "default_question": "What budget range have you set aside for this project so I can recommend the right scope for phase one?"
+    },
+    {
+      "id": "definition_of_done",
+      "label": "Definition of Done",
+      "weight": 5,
+      "priority": "clarify",
+      "description": "Acceptance criteria, device testing targets, revision limits, and post-launch handover.",
+      "default_question": "What confirms this project is complete for handover (e.g., live deployment on your domain, revision limit, and basic training)?"
+    }
+  ]
+}

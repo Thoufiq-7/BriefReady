@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light Mode — "Warm Vellum & Deep Pine" (strictly no pure #FFFFFF / #000000) */
+  --br-canvas: #f5f2eb;
+  --br-surface: #fbf9f4;
+  --br-subtle: #eae5da;
+  --br-border: #ddd6c7;
+  --br-ink: #1c201e;
+  --br-muted: #5a605c;
+  --br-accent: #1e4d3b;
+  --br-accent-hover: #173c2e;
+  --br-accent-ink: #f5f2eb;
+  --br-highlight: #c46d4e;
+  --br-shadow: rgba(28, 32, 30, 0.14);
+
+  /* Semantic Triage — Accessible Light */
+  --br-confirmed-bg: #e3f1ea;
+  --br-confirmed-text: #175941;
+  --br-confirmed-border: #b9dacb;
+  --br-unclear-bg: #f8eed8;
+  --br-unclear-text: #8a5a12;
+  --br-unclear-border: #e5d1a4;
+  --br-missing-bg: #f7e4df;
+  --br-missing-text: #9a3b26;
+  --br-missing-border: #e4beb4;
+  --br-proof-bg: #e4eff0;
+  --br-proof-text: #1e5663;
+  --br-proof-border: #bcd3d6;
+}
+
+.dark {
+  /* Dark Mode — "Smoked Basalt & Muted Sage-Chartreuse" */
+  --br-canvas: #121413;
+  --br-surface: #1a1d1b;
+  --br-subtle: #232725;
+  --br-border: #2e3430;
+  --br-ink: #efece5;
+  --br-muted: #99a09b;
+  --br-accent: #c7da6e;
+  --br-accent-hover: #d4e486;
+  --br-accent-ink: #121413;
+  --br-highlight: #de7e5d;
+  --br-shadow: rgba(12, 14, 13, 0.55);
+
+  /* Semantic Triage — Accessible Dark */
+  --br-confirmed-bg: #182b23;
+  --br-confirmed-text: #7bd3a8;
+  --br-confirmed-border: #264537;
+  --br-unclear-bg: #2d2516;
+  --br-unclear-text: #e8b85f;
+  --br-unclear-border: #4d3e23;
+  --br-missing-bg: #2e1b18;
+  --br-missing-text: #ec8b74;
+  --br-missing-border: #522e28;
+  --br-proof-bg: #16272b;
+  --br-proof-text: #7ac3d0;
+  --br-proof-border: #244047;
+}
+
+@layer base {
+  html {
+    background-color: var(--br-canvas);
+    color: var(--br-ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--br-canvas);
+    color: var(--br-ink);
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 220ms ease,
+      color 220ms ease;
+  }
+
+  ::selection {
+    background-color: var(--br-accent);
+    color: var(--br-accent-ink);
+  }
+}
+
+/* Very subtle warm architectural grid texture for editorial sections */
+.editorial-paper-rule {
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--br-border) 38%, transparent) 1px, transparent 1px);
+  background-size: 96px 100%;
+}
+
+/* Restrained custom scrollbars for split panes */
+.pane-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pane-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pane-scroll::-webkit-scrollbar-thumb {
+  background: var(--br-border);
+  border-radius: 9999px;
+}
+
+.pane-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--br-muted);
+}
+
+/* Ochre wavy underline for vague scope trigger terms */
+.vague-underline {
+  text-decoration: underline wavy var(--br-unclear-text);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+@keyframes quotePulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--br-accent) 48%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.quote-highlight-active {
+  animation: quotePulse 1.1s ease-out 1;
+}

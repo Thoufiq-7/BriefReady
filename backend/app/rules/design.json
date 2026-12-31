@@ -1,0 +1,87 @@
+{
+  "domain": "design",
+  "display_name": "Design Project",
+  "total_weight": 100,
+  "pillars": [
+    {
+      "id": "project_goal",
+      "label": "Design Goal",
+      "weight": 12,
+      "priority": "blocker",
+      "description": "Primary UX, conversion, or brand problem the design needs to fix.",
+      "default_question": "What specific problem should this design solve compared to your current experience?"
+    },
+    {
+      "id": "target_audience",
+      "label": "Target Audience",
+      "weight": 8,
+      "priority": "clarify",
+      "description": "Audience expectations, tone, and device context.",
+      "default_question": "Who is the main audience for this design, and what device/context will they view it in most?"
+    },
+    {
+      "id": "deliverables_format",
+      "label": "Deliverables & File Formats",
+      "weight": 15,
+      "priority": "blocker",
+      "description": "Exact output artifacts (Figma screens, interactive prototype, design tokens, dev specs, exports).",
+      "default_question": "What exact deliverables do you need at handover (e.g., Figma UI files, clickable prototype, component library, or print-ready exports)?"
+    },
+    {
+      "id": "screens_assets",
+      "label": "Screens / Assets Count",
+      "weight": 15,
+      "priority": "blocker",
+      "description": "Exact list or count of unique screens, views, or collateral pieces (desktop + mobile).",
+      "default_question": "Exactly how many unique screens, pages, or templates need to be designed, and should both desktop and mobile views be included?"
+    },
+    {
+      "id": "brand_assets",
+      "label": "Existing Brand Assets",
+      "weight": 10,
+      "priority": "clarify",
+      "description": "Existing logo, typography, colors, photography, and final copy availability.",
+      "default_question": "Which brand assets and final copy are already ready to share (logo, fonts, color palette, icons, imagery)?"
+    },
+    {
+      "id": "visual_direction",
+      "label": "Visual Direction & References",
+      "weight": 10,
+      "priority": "clarify",
+      "description": "Concrete references, competitors, and what to avoid aesthetically.",
+      "default_question": "Can you share 2 to 3 visual references you like (and mention what feels off about your current design)?"
+    },
+    {
+      "id": "revision_rounds",
+      "label": "Revision Rounds & Sign-off",
+      "weight": 8,
+      "priority": "clarify",
+      "description": "Number of included feedback cycles and who gives final approval.",
+      "default_question": "How many decision-makers will review drafts, and does two consolidated revision rounds fit your workflow?"
+    },
+    {
+      "id": "timeline",
+      "label": "Timeline & Milestones",
+      "weight": 10,
+      "priority": "blocker",
+      "description": "Wireframe review, visual concepts, and final handover deadlines.",
+      "default_question": "When do you need the first concepts and final approved design files?"
+    },
+    {
+      "id": "budget",
+      "label": "Budget Range",
+      "weight": 7,
+      "priority": "blocker",
+      "description": "Expected budget range for the design scope.",
+      "default_question": "What budget range do you have planned for this design phase?"
+    },
+    {
+      "id": "definition_of_done",
+      "label": "Handoff & Definition of Done",
+      "weight": 5,
+      "priority": "clarify",
+      "description": "Developer handoff notes, responsive states, empty/error states, and file ownership.",
+      "default_question": "Should final files include responsive states, interactive/hover states, and developer handoff notes?"
+    }
+  ]
+}

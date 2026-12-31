@@ -1,0 +1,1 @@
+"""BriefReady stateless backend package."""
