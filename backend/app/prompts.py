@@ -13,14 +13,20 @@ def build_system_prompt(domain_display_name: str, pillars: List[Dict[str, Any]],
     )
 
     merge_clause = (
-        "\n7. MERGED CONVERSATION MODE: The message contains `[INITIAL REQUEST]` followed by "
-        "`[CLIENT FOLLOW-UP]`. Evaluate both together. If the follow-up explicitly answers an "
-        "earlier gap or provides concrete facts anchoring an earlier vague word (such as 2-3 "
-        "reference sites for \"modern\", an exact calendar date for \"ASAP\", or a numeric range "
-        "for \"affordable\"), mark that pillar `confirmed` using the exact verbatim quote from the "
-        "follow-up section and do NOT retain the earlier vague word in `unclear`. If the follow-up "
-        "conflicts with the initial request, report it in `contradictions` with verbatim quotes from "
-        "both sections."
+        "\n7. MERGED CONVERSATION MODE: The message contains `[INITIAL REQUEST]` followed by one or "
+        "more `[CLIENT FOLLOW-UP]` sections. Evaluate all sections together. If any follow-up "
+        "explicitly answers an earlier gap or provides concrete facts anchoring an earlier vague "
+        "word (such as 2-3 reference sites for \"modern\", an exact calendar date for \"ASAP\", or "
+        "a numeric range for \"affordable\"), mark that pillar `confirmed` using the exact verbatim "
+        "quote from the follow-up section and do NOT retain the earlier vague word in `unclear`. "
+        "If a follow-up conflicts with an earlier section, report it in `contradictions` with "
+        "verbatim quotes from both sections.\n"
+        "   CRITICAL: Never combine or stitch words from two different messages or sentences into "
+        "one `quote` string. Every `quote` must be ONE single contiguous verbatim substring copied "
+        "character-for-character from a single spot in the text (preferring the most recent "
+        "`[CLIENT FOLLOW-UP]` sentence that confirms the pillar). If a pillar has two separate "
+        "confirming details from different rounds, emit two separate confirmed items or quote the "
+        "single most concrete verbatim sentence."
         if is_merged
         else ""
     )

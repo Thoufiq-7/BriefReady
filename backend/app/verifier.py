@@ -196,6 +196,54 @@ def find_verbatim_span(
     return matches[0]
 
 
+_STITCHED_SPLIT_RE = re.compile(r"\s*(?:\.\.\.|…|;)\s*")
+_FOLLOWUP_MARKER = "[CLIENT FOLLOW-UP]"
+
+
+def _find_verified_span_or_stitched(
+    quote: Optional[str],
+    source_text: str,
+    *,
+    prefer_after: Optional[int] = None,
+) -> Optional[Tuple[int, int]]:
+    """Verify a quote strictly verbatim, with safe rescue for multi-segment `...`/`;` joins.
+
+    A stitched quote is rescued ONLY when there are >=2 segments, EVERY segment is
+    at least 12 normalized characters long, and EVERY segment exists verbatim in
+    `source_text`. Any fabricated or absent segment still fails verification.
+    """
+    direct = find_verbatim_span(quote, source_text, prefer_after=prefer_after)
+    if direct is not None:
+        return direct
+
+    if not quote or not isinstance(quote, str):
+        return None
+
+    if not _STITCHED_SPLIT_RE.search(quote):
+        return None
+
+    segments = [seg.strip() for seg in _STITCHED_SPLIT_RE.split(quote) if seg.strip()]
+    if len(segments) < 2:
+        return None
+
+    verified_spans: List[Tuple[int, int]] = []
+    for seg in segments:
+        if len(_normalize_needle(seg)) < 12:
+            return None
+        seg_span = find_verbatim_span(seg, source_text, prefer_after=prefer_after)
+        if seg_span is None:
+            return None
+        verified_spans.append(seg_span)
+
+    # Prefer anchoring to a segment inside [CLIENT FOLLOW-UP] (most recent verified segment)
+    if prefer_after is not None:
+        followup_spans = [sp for sp in verified_spans if sp[0] >= prefer_after]
+        if followup_spans:
+            return followup_spans[-1]
+
+    return verified_spans[-1]
+
+
 def _resolve_pillar_id(
     raw_pillar_id: str,
     domain: Domain,
@@ -313,6 +361,12 @@ def verify_and_build_audit(
     followup_start_offset: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Run deterministic stages 3–7 on raw LLM extraction and return full AuditResponse payload."""
+    # Guarantee multi-round merges ALWAYS anchor at the FIRST [CLIENT FOLLOW-UP] marker.
+    if is_merged and followup_start_offset is None:
+        marker_idx = verification_text.find(_FOLLOWUP_MARKER)
+        if marker_idx != -1:
+            followup_start_offset = marker_idx + len(_FOLLOWUP_MARKER)
+
     rulebook = load_rulebook(domain)
     pillars: List[Dict[str, Any]] = rulebook["pillars"]
     pillars_by_id: Dict[str, Dict[str, Any]] = {p["id"]: p for p in pillars}
@@ -359,7 +413,7 @@ def verify_and_build_audit(
         # confirmed or unclear MUST be checked against verbatim source text
         total_claims_checked += 1
         raw_quote = (claim.quote or "").strip()
-        span = find_verbatim_span(
+        span = _find_verified_span_or_stitched(
             raw_quote,
             verification_text,
             prefer_after=followup_start_offset,
@@ -515,12 +569,12 @@ def verify_and_build_audit(
     # Stage 3C: Drop stale [INITIAL REQUEST] unclear claims superseded by [CLIENT FOLLOW-UP]
     # ------------------------------------------------------------------
     confirmed_pillars_with_proof = {
-        item.pillar_id
+        _resolve_pillar_id(item.pillar_id, domain, pillars_by_id)
         for item in triage_items
         if item.status == "confirmed" and item.verified
     }
     followup_confirmed_pillars = {
-        item.pillar_id
+        _resolve_pillar_id(item.pillar_id, domain, pillars_by_id)
         for item in triage_items
         if item.status == "confirmed" and item.verified and item.resolved_in_followup
     }

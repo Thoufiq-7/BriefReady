@@ -387,3 +387,120 @@ def test_merged_followup_suppresses_resolved_vague_term_reinjection():
     assert len(timeline_unclear) == 1
 
 
+def test_two_round_merge_keeps_round1_confirmed_and_reaches_100_ready_to_quote():
+    """Round 1 confirmation suppresses 'modern' even after Round 2 appends; all 10 pillars reach 100%."""
+    combined = (
+        "[INITIAL REQUEST]\n"
+        "Hey! We need a modern cafe website ASAP for guests to browse drinks and book tables. "
+        "Keep it simple and affordable.\n\n"
+        "[CLIENT FOLLOW-UP]\n"
+        "Design references we love: https://roastlab.example and https://brewco.example, using our existing logo. "
+        "Pages: Home, Menu, Reservations, Contact.\n\n"
+        "[CLIENT FOLLOW-UP]\n"
+        "Target audience is neighborhood coffee commuters and weekend brunch guests. "
+        "We will supply all final copy and photos. Hosting on Vercel with custom domain roastcafe.example "
+        "built in React. Launch date is 20 June 2027. Budget is $3,000 fixed. "
+        "Done means live deployment, 2 revision rounds, and mobile Chrome/Safari QA."
+    )
+
+    extraction = LLMExtraction(
+        claims=[
+            LLMClaim(pillar_id="project_goal", status="confirmed", title="Browse & book tables", summary="Allow guests to browse drinks and book tables", quote="guests to browse drinks and book tables"),
+            LLMClaim(pillar_id="core_features", status="confirmed", title="Drinks menu and table booking", summary="Interactive drinks menu and table booking", quote="browse drinks and book tables"),
+            # Stitched quote across Round 1 phrases using `...` — both segments >= 12 chars & verbatim!
+            LLMClaim(
+                pillar_id="design_direction",
+                status="confirmed",
+                title="Reference sites and existing logo",
+                summary="Follow roastlab.example and brewco.example with existing logo",
+                quote="Design references we love: https://roastlab.example ... using our existing logo",
+            ),
+            # Deliberately stale unclear claim for 'modern' from Round 0
+            LLMClaim(
+                pillar_id="design_direction",
+                status="unclear",
+                title="Vague modern wording",
+                summary="Modern feels vague",
+                quote="modern",
+            ),
+            LLMClaim(pillar_id="pages_screens", status="confirmed", title="Four exact pages", summary="Home, Menu, Reservations, Contact", quote="Pages: Home, Menu, Reservations, Contact."),
+            LLMClaim(pillar_id="target_audience", status="confirmed", title="Local coffee commuters", summary="Neighborhood coffee commuters and weekend brunch guests", quote="Target audience is neighborhood coffee commuters and weekend brunch guests."),
+            LLMClaim(pillar_id="content_ownership", status="confirmed", title="Client supplies copy & photos", summary="Client supplies final copy and photos", quote="We will supply all final copy and photos."),
+            LLMClaim(pillar_id="tech_hosting", status="confirmed", title="React on Vercel", summary="React app hosted on Vercel with custom domain roastcafe.example", quote="Hosting on Vercel with custom domain roastcafe.example built in React."),
+            LLMClaim(pillar_id="timeline", status="confirmed", title="Fixed June 20 launch", summary="Launch date is 20 June 2027", quote="Launch date is 20 June 2027."),
+            LLMClaim(pillar_id="budget", status="confirmed", title="Fixed $3,000 budget", summary="$3,000 fixed budget", quote="Budget is $3,000 fixed."),
+            LLMClaim(pillar_id="definition_of_done", status="confirmed", title="Handover QA criteria", summary="Live deployment, 2 revision rounds, mobile Chrome/Safari QA", quote="Done means live deployment, 2 revision rounds, and mobile Chrome/Safari QA."),
+        ],
+        contradictions=[],
+        questions=[],
+    )
+
+    # Deliberately omit followup_start_offset to verify verifier finds the FIRST [CLIENT FOLLOW-UP] marker!
+    result = verify_and_build_audit(
+        extraction=extraction,
+        original_text=combined,
+        verification_text=combined,
+        domain="web",
+        mask_pii_applied=False,
+        pii_redactions_count=0,
+        pii_summary=[],
+        mappings=[],
+        model_used="test-model",
+        is_merged=True,
+    )
+
+    # Stitched verbatim Round-1 quote rescued as confirmed (NOT demoted)
+    design_field = next(bf for bf in result["brief_fields"] if bf.pillar_id == "design_direction")
+    assert design_field.status == "confirmed"
+    assert design_field.resolved_in_followup is True
+
+    # All vague triggers ('modern', 'ASAP', 'simple', 'affordable') suppressed as resolved
+    assert result["verification_summary"].vague_terms_count == 0
+    assert all(v.resolved for v in result["vague_spans"])
+
+    # Every single pillar resolved, zero questions left, 100% Ready to Quote
+    assert all(bf.status == "confirmed" for bf in result["brief_fields"])
+    assert result["questions"] == []
+    assert result["question_coverage"].total_unresolved_pillars == 0
+    assert result["question_coverage"].uncovered_pillars == []
+    assert result["verification_summary"].hallucinations_blocked_count == 0
+    assert result["readiness_score"] == 100
+    assert result["readiness_band"] == "Ready to Quote"
+
+
+def test_stitched_quote_with_any_fabricated_segment_is_still_demoted():
+    """Safety check: rescue NEVER lets a fabricated segment slip through."""
+    combined = "[INITIAL REQUEST]\nNeed a website.\n\n[CLIENT FOLLOW-UP]\nWe love stripe.com and linear.app as references."
+    extraction = LLMExtraction(
+        claims=[
+            LLMClaim(
+                pillar_id="design_direction",
+                status="confirmed",
+                title="Fake extra segment",
+                summary="Fabricated budget mixed with real segment",
+                quote="We love stripe.com and linear.app ... plus unlimited $50k budget",
+            )
+        ],
+        contradictions=[],
+        questions=[],
+    )
+    result = verify_and_build_audit(
+        extraction=extraction,
+        original_text=combined,
+        verification_text=combined,
+        domain="web",
+        mask_pii_applied=False,
+        pii_redactions_count=0,
+        pii_summary=[],
+        mappings=[],
+        model_used="test-model",
+        is_merged=True,
+    )
+    assert result["verification_summary"].hallucinations_blocked_count == 1
+    assert result["confirmed_deliverables"] == []
+    demoted = [t for t in result["triage_items"] if t.demoted]
+    assert len(demoted) == 1
+    assert demoted[0].status == "unclear"
+
+
+
