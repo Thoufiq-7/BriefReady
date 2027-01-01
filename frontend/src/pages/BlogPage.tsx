@@ -1,83 +1,80 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock } from "lucide-react";
-import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BlogCover } from "../components/BlogCover";
 import { Footer } from "../components/Footer";
 import { Navbar } from "../components/Navbar";
-import { BLOG_POSTS, getBlogPost, type BlogCategory } from "../data/blogPosts";
-
-const CATEGORIES: Array<"All" | BlogCategory> = [
-  "All",
-  "Scope Creep",
-  "Anti-Hallucination",
-  "Freelance Ops",
-];
+import { getInsidePost, INSIDE_POSTS } from "../data/blogPosts";
 
 export function BlogIndexPage() {
-  const [category, setCategory] = useState<"All" | BlogCategory>("All");
-  const posts =
-    category === "All" ? BLOG_POSTS : BLOG_POSTS.filter((p) => p.category === category);
-
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-8">
-          <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-highlight">
-              Field Notes &amp; Playbooks
-            </span>
-            <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink sm:text-5xl">
-              Scoping notes for honest builders.
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((opt) => (
-              <button
-                key={opt}
-                type="button"
-                onClick={() => setCategory(opt)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  category === opt
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-line bg-surface text-muted hover:text-ink"
-                }`}
-              >
-                {opt}
-              </button>
-            ))}
-          </div>
+      <main className="hero-whisper mx-auto max-w-6xl px-5 py-14 sm:px-8">
+        <div className="max-w-3xl border-b border-line pb-8">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.09em] text-berry">
+            Inside BriefReady
+          </span>
+          <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-ink sm:text-5xl">
+            How BriefReady turns messy requests into verified scope.
+          </h1>
+          <p className="mt-3 text-[16px] leading-relaxed text-muted">
+            Four focused architecture notes covering the problem, our 7-stage anti-hallucination
+            verifier, zero-storage PII masking, and closed-loop follow-up merging.
+          </p>
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {posts.map((post) => (
+          {INSIDE_POSTS.map((post) => (
             <Link
               key={post.slug}
-              to={`/blog/${post.slug}`}
-              className="group flex flex-col rounded-3xl border border-line bg-surface p-6 shadow-card transition-all hover:border-ink/25"
+              to={`/about/${post.slug}`}
+              className="group flex flex-col rounded-3xl border border-line bg-surface p-6 shadow-card transition-all hover:border-berry/50"
             >
               <BlogCover variant={post.coverVariant} className="h-48 w-full" />
-              <div className="mt-4 flex items-center gap-2 text-xs">
-                <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 font-semibold text-ink">
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono font-bold text-label">{post.number}</span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 font-semibold ${
+                    post.tagTone === "amber"
+                      ? "border-unclear-border bg-unclear-bg text-unclear-text"
+                      : "border-missing-border bg-missing-bg text-missing-text"
+                  }`}
+                >
                   {post.category}
                 </span>
                 <span className="inline-flex items-center gap-1 text-muted">
                   <Clock className="h-3.5 w-3.5" />
                   {post.readTime}
                 </span>
-                <span className="text-muted">· {post.date}</span>
               </div>
-              <h2 className="mt-3 font-serif text-2xl font-medium leading-snug text-ink group-hover:underline">
+              <h2 className="mt-3 font-serif text-2xl font-medium leading-snug text-ink group-hover:text-berry">
                 {post.title}
               </h2>
               <p className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{post.excerpt}</p>
               <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-ink">
-                Read Playbook
+                Read deep-dive
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </span>
             </Link>
           ))}
+        </div>
+
+        {/* Bottom Direct Demo CTA */}
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-8 shadow-card">
+          <div>
+            <h3 className="font-serif text-2xl font-medium text-ink">
+              See the full verifier and merge dock in action.
+            </h3>
+            <p className="mt-1 text-sm text-muted">
+              No login required — opens immediately with a realistic cafe client request.
+            </p>
+          </div>
+          <Link
+            to="/workbench?demo=true"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+          >
+            Try Live Demo Workbench →
+          </Link>
         </div>
       </main>
       <Footer />
@@ -87,20 +84,20 @@ export function BlogIndexPage() {
 
 export function BlogArticlePage() {
   const { slug } = useParams<{ slug: string }>();
-  const post = slug ? getBlogPost(slug) : undefined;
+  const post = slug ? getInsidePost(slug) : undefined;
 
   if (!post) {
     return (
       <div className="min-h-screen bg-canvas text-ink">
         <Navbar />
         <main className="mx-auto max-w-3xl px-5 py-24 text-center">
-          <h1 className="font-serif text-4xl font-medium text-ink">Article not found.</h1>
+          <h1 className="font-serif text-4xl font-medium text-ink">Section not found.</h1>
           <Link
-            to="/blog"
+            to="/about"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Field Notes
+            Back to Inside BriefReady
           </Link>
         </main>
         <Footer />
@@ -113,22 +110,28 @@ export function BlogArticlePage() {
       <Navbar />
       <main className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
         <Link
-          to="/blog"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
+          to="/about"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-berry"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          All Field Notes
+          Inside BriefReady
         </Link>
 
         <div className="mt-6 flex flex-wrap items-center gap-2.5 text-xs">
-          <span className="rounded-full border border-line bg-subtle px-3 py-0.5 font-semibold text-ink">
+          <span className="font-mono font-bold text-label">{post.number}</span>
+          <span
+            className={`rounded-full border px-3 py-0.5 font-semibold ${
+              post.tagTone === "amber"
+                ? "border-unclear-border bg-unclear-bg text-unclear-text"
+                : "border-missing-border bg-missing-bg text-missing-text"
+            }`}
+          >
             {post.category}
           </span>
           <span className="inline-flex items-center gap-1 text-muted">
             <Clock className="h-3.5 w-3.5" />
             {post.readTime}
           </span>
-          <span className="text-muted">· {post.date}</span>
         </div>
 
         <h1 className="mt-4 font-serif text-4xl font-medium leading-[1.12] tracking-tight text-ink sm:text-[46px]">
@@ -142,7 +145,7 @@ export function BlogArticlePage() {
 
         {/* Key Takeaways Box */}
         <div className="mt-8 rounded-2xl border border-confirmed-border bg-confirmed-bg p-6">
-          <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-confirmed-text">
+          <div className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-confirmed-text">
             Key Takeaways
           </div>
           <ul className="mt-3 space-y-2.5">
@@ -168,7 +171,7 @@ export function BlogArticlePage() {
                 </p>
               ))}
               {section.callout && (
-                <blockquote className="rounded-r-2xl border-l-4 border-highlight bg-surface px-5 py-4 font-serif text-lg italic text-ink">
+                <blockquote className="rounded-r-2xl border-l-4 border-[#E99856] bg-surface px-5 py-4 font-serif text-lg italic text-ink">
                   {section.callout}
                 </blockquote>
               )}
@@ -177,10 +180,10 @@ export function BlogArticlePage() {
         </article>
 
         {/* Bottom CTA */}
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-7">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-7 shadow-card">
           <div>
             <div className="font-serif text-2xl font-medium text-ink">
-              Try this playbook on a real client message.
+              Try Live Demo Workbench
             </div>
             <p className="mt-1 text-sm text-muted">
               Open BriefReady with the pre-loaded cafe walkthrough or paste your own lead.
@@ -190,8 +193,7 @@ export function BlogArticlePage() {
             to="/workbench?demo=true"
             className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
           >
-            Test in BriefReady
-            <ArrowRight className="h-4 w-4" />
+            Try Live Demo Workbench →
           </Link>
         </div>
       </main>

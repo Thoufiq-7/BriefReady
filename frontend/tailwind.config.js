@@ -11,8 +11,15 @@ export default {
       },
       colors: {
         canvas: "var(--bg-canvas)",
+        "wb-canvas": "var(--bg-workbench)",
         surface: "var(--bg-surface)",
         subtle: "var(--bg-subtle)",
+        rail: {
+          DEFAULT: "var(--bg-rail)",
+          ink: "var(--rail-ink)",
+          surface: "var(--rail-surface)",
+          border: "var(--rail-border)",
+        },
         line: "var(--br-border)",
         "line-inner": "var(--br-border-inner)",
         ink: "var(--br-ink)",
@@ -27,6 +34,10 @@ export default {
           hover: "var(--br-accent-hover)",
           ink: "var(--br-accent-ink)",
         },
+        berry: "var(--br-berry)",
+        plum: "var(--br-plum)",
+        amberwarm: "var(--br-amber)",
+        blush: "var(--br-blush)",
         highlight: "var(--br-highlight)",
         confirmed: {
           bg: "var(--br-confirmed-bg)",
@@ -51,7 +62,7 @@ export default {
       },
       boxShadow: {
         editorial: "0 18px 42px -20px var(--br-shadow)",
-        card: "0 6px 20px -10px var(--br-shadow)",
+        card: "0 6px 22px -12px var(--br-shadow)",
       },
     },
   },

@@ -26,7 +26,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-        {/* Left: Geometric Monogram + Wordmark */}
+        {/* Left: Monogram + Wordmark */}
         <Link
           to="/"
           className="flex items-center gap-2.5 text-ink transition-opacity hover:opacity-85"
@@ -40,22 +40,22 @@ export function Navbar() {
           <button
             type="button"
             onClick={handleHowItWorks}
-            className="transition-colors hover:text-ink"
+            className="transition-colors hover:text-berry"
           >
             How It Works
           </button>
           <Link
-            to="/blog"
-            className={`transition-colors hover:text-ink ${
-              location.pathname.startsWith("/blog") ? "text-ink font-semibold" : ""
+            to="/about"
+            className={`transition-colors hover:text-berry ${
+              location.pathname.startsWith("/about") ? "font-semibold text-berry" : ""
             }`}
           >
-            Blog
+            Architecture
           </Link>
           <Link
             to="/workbench"
-            className={`transition-colors hover:text-ink ${
-              location.pathname.startsWith("/workbench") ? "text-ink font-semibold" : ""
+            className={`transition-colors hover:text-berry ${
+              location.pathname.startsWith("/workbench") ? "font-semibold text-berry" : ""
             }`}
           >
             Workbench
@@ -68,7 +68,7 @@ export function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-ink/30 hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-berry/40 hover:text-ink"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -84,7 +84,7 @@ export function Navbar() {
             <div className="flex items-center gap-2 pl-1">
               <Link
                 to="/workbench"
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-subtle px-3 py-1.5 text-[12.5px] font-semibold text-ink hover:border-ink/30"
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-subtle px-3 py-1.5 text-[12.5px] font-semibold text-ink hover:border-berry/40"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-confirmed-text" />
                 <span>{user.isGuest ? "Guest" : user.name.split(" ")[0]}</span>
@@ -148,8 +148,8 @@ export function Navbar() {
             <button type="button" onClick={handleHowItWorks} className="text-left text-muted">
               How It Works
             </button>
-            <Link to="/blog" onClick={() => setMobileOpen(false)}>
-              Blog
+            <Link to="/about" onClick={() => setMobileOpen(false)}>
+              Architecture
             </Link>
             <Link to="/workbench" onClick={() => setMobileOpen(false)}>
               Workbench

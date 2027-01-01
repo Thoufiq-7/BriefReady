@@ -47,6 +47,7 @@ interface NewAuditModalProps {
   domain: Domain;
   maskPii: boolean;
   isLoading: boolean;
+  isSlow?: boolean;
   activeStepIndex: number;
   errorMessage: string | null;
   samples: SampleMessage[];
@@ -65,6 +66,7 @@ export function NewAuditModal({
   domain,
   maskPii,
   isLoading,
+  isSlow = false,
   activeStepIndex,
   errorMessage,
   samples,
@@ -160,6 +162,12 @@ export function NewAuditModal({
               );
             })}
           </div>
+          {isSlow && (
+            <p className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-unclear-text">
+              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+              Waking up backend server... First request on a free tier can take up to 60 seconds.
+            </p>
+          )}
         </div>
       )}
 

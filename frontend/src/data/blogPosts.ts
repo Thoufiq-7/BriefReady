@@ -1,155 +1,160 @@
-export type BlogCategory = "Scope Creep" | "Anti-Hallucination" | "Freelance Ops";
+export type DeepDiveCategory =
+  | "The Problem"
+  | "Anti-Hallucination Engine"
+  | "Privacy by Design"
+  | "Closed-Loop Triage";
 
-export interface BlogSection {
+export interface DeepDiveSection {
   heading: string;
   paragraphs: string[];
   callout?: string;
 }
 
-export interface BlogPost {
+export interface DeepDivePost {
+  number: string;
   slug: string;
   title: string;
   excerpt: string;
-  category: BlogCategory;
+  category: DeepDiveCategory;
   readTime: string;
-  date: string;
+  tagTone: "berry" | "amber";
   coverVariant: "modern-simple" | "substring-guard" | "nine-pillars" | "hinglish-chat";
-  featured?: boolean;
   keyTakeaways: string[];
-  sections: BlogSection[];
+  sections: DeepDiveSection[];
 }
 
-export const BLOG_POSTS: BlogPost[] = [
+export const INSIDE_POSTS: DeepDivePost[] = [
   {
-    slug: "why-modern-simple-costs-12-unpaid-hours",
-    title: "Why 'Make It Modern & Simple' Costs Freelancers 12+ Unpaid Hours",
+    number: "01",
+    slug: "why-freelance-scope-creep-starts-in-whatsapp",
+    title: "Why Freelance Scope Creep Starts in WhatsApp",
     excerpt:
-      "Every vague adjective inside a WhatsApp kickoff message hides an unpriced decision. Here is how solo builders catch subjective scope triggers before sending a quote.",
-    category: "Scope Creep",
-    readTime: "4 min read",
-    date: "Dec 2026",
+      "How vague words like 'modern', 'ASAP', and 'affordable' quietly turn short referral chats into unpaid rework before a single line of code is written.",
+    category: "The Problem",
+    readTime: "3 min read",
+    tagTone: "amber",
     coverVariant: "modern-simple",
-    featured: true,
     keyTakeaways: [
-      "Adjectives like 'modern', 'clean', and 'simple' feel aligned during sales calls but diverge sharply during design review.",
-      "Open-ended placeholders ('etc.', 'and more') act as blank checks for unquoted pages and flows.",
-      "Flagging subjective wording early lets you anchor estimates to 2–3 concrete reference URLs and an exact page count.",
+      "Subjective adjectives ('modern', 'clean', 'simple') hide unpriced layout, motion, and revision expectations.",
+      "Open-ended placeholders ('etc.', 'and more') leave sitemaps and integrations unbounded.",
+      "BriefReady flags 34 curated English & Hinglish triggers deterministically before you send an estimate.",
     ],
     sections: [
       {
-        heading: "The illusion of agreement",
+        heading: "Where unpriced rework actually begins",
         paragraphs: [
-          "When a cafe owner messages you saying they want a 'modern, simple, clean website ASAP', it feels effortless to reply with a ballpark number. Both sides picture a tidy three-page site. Nobody realizes the client is picturing custom booking reminders, animated menu filters, and copywriting included.",
-          "The cost does not show up on day one. It arrives during revision round three, when 'modern' suddenly means custom photography, motion transitions, and a redesigned hero after the first layout is already built in code.",
+          "Most solo freelancers and small studios don't lose margin halfway through coding—they lose it during the five-minute WhatsApp reply where an ambiguous brief gets answered with a ballpark quote.",
+          "When a message asks for a 'modern, simple site ASAP with menu & booking, etc.', both sides imagine different deliverables. By week three, 'simple' has quietly expanded into custom photography, copywriting, and mobile polish.",
         ],
         callout:
-          "Rule of thumb: if an adjective cannot be tested as true or false on launch day, it belongs in Unclear—never Confirmed.",
+          "If a requirement cannot be verified verbatim or tested as done on launch day, BriefReady keeps it out of Confirmed Scope.",
       },
       {
-        heading: "Translating vibes into boundaries",
+        heading: "Built for the builder's side of the desk",
         paragraphs: [
-          "You do not need to interrogate clients with a heavy procurement form. Pick the two or three highest-risk words in their message and turn them into concrete choices: reference URLs for aesthetic cues, exact page names instead of 'etc.', and a calendar date instead of 'ASAP'.",
-          "Small builders who spend five minutes triaging phrasing before quoting eliminate most late-stage friction without slowing down deal momentum.",
+          "BriefReady never asks your client to log in or fill out a 20-field procurement form. Paste the raw message once, spot every risk in seconds, and reply with concise, human follow-up questions.",
         ],
       },
     ],
   },
   {
-    slug: "why-ai-chatbots-hallucinate-project-scope",
-    title: "Why Standard AI Chatbots Hallucinate Project Scope (And How Substring Verification Stops It)",
+    number: "02",
+    slug: "deterministic-quote-verification",
+    title: "Deterministic Quote Verification",
     excerpt:
-      "Helpful chat models are trained to sound complete. In scoping work, sounding complete when the client stayed silent is the most expensive mistake you can make.",
-    category: "Anti-Hallucination",
-    readTime: "5 min read",
-    date: "Dec 2026",
+      "How our 7-stage FastAPI backend verifies every confirmed requirement character-for-character against the original text and auto-demotes unverified LLM claims.",
+    category: "Anti-Hallucination Engine",
+    readTime: "4 min read",
+    tagTone: "berry",
     coverVariant: "substring-guard",
     keyTakeaways: [
-      "General-purpose chat assistants silently fill missing fields like '5 responsive pages' or 'Stripe checkout' to make drafts read smoothly.",
-      "Deterministic substring verification checks every claimed quote character-for-character against the raw client text.",
-      "Unverified claims should be automatically demoted to Unclear and blocked from entering automatic deliverables.",
+      "Every confirmed LLM claim must carry an exact verbatim substring verified by Python offset matching.",
+      "Unverified or fabricated claims are automatically demoted from Confirmed to Unclear and blocked from Deliverables.",
+      "Stitched quotes joined across rounds only pass when every individual segment (>= 12 chars) matches verbatim.",
     ],
     sections: [
       {
-        heading: "Fluency is the enemy of honest scoping",
+        heading: "Never trust raw LLM confidence",
         paragraphs: [
-          "Paste a messy two-sentence client message into a standard chatbot and ask for a project brief. Almost every time, it invents a polished target audience, assumes a contact form, guesses a multi-page sitemap, and adds SEO setup—all without flagging that the client never asked for any of it.",
-          "For a freelancer, a hallucinated deliverable becomes a promise you accidentally paste into your proposal. Once sent, saying 'actually the AI guessed that' is not an option.",
+          "Standard chatbots are rewarded for sounding complete—so when a client forgets to mention pages, hosting, or budget, models routinely invent plausible filler.",
+          "BriefReady separates extraction from truth enforcement: Gemini extracts candidate JSON inside XML-delimited `<client_message>` tags, while deterministic Python code verifies every quote, normalizes smart quotes and whitespace, maps exact `[start, end]` character spans, and locks unmentioned pillars strictly to 'To be confirmed'.",
         ],
         callout:
-          "Every Confirmed claim in BriefReady must carry a verbatim quote verified in code via exact offset matching. Zero quote means automatic demotion.",
+          "Zero quote in source text = instant auto-demotion + blocked from Confirmed-Only Deliverables.",
       },
       {
-        heading: "Pairing LLM reading with deterministic Python guardrails",
+        heading: "Transparent, code-computed readiness scoring",
         paragraphs: [
-          "LLMs excel at reading messy human wording, informal grammar, and mixed-language messages. Code excels at enforcing truth constraints. BriefReady separates those two jobs cleanly: Gemini extracts candidate claims inside an XML-delimited boundary, and pure Python verifies every quote, scans 34 vague terms independently, and locks unmentioned pillars to 'To be confirmed'.",
+          "Scores are never self-reported by the model. Python calculates weighted pillar coverage (Confirmed = 1.0, Unclear = 0.30, Missing = 0.0) minus capped penalties for verified contradictions and blocked hallucinations.",
         ],
       },
     ],
   },
   {
-    slug: "the-9-pillars-before-sending-a-quote",
-    title: "The 9 Pillars Every Web & App Brief Must Confirm Before You Send a Quote",
+    number: "03",
+    slug: "stateless-zero-storage-pii-masking",
+    title: "Stateless & Zero-Storage PII Masking",
     excerpt:
-      "A practical weighted checklist covering goals, deliverables, content ownership, timelines, and definition of done—without drowning your client in paperwork.",
-    category: "Freelance Ops",
-    readTime: "6 min read",
-    date: "Dec 2026",
-    coverVariant: "nine-pillars",
-    keyTakeaways: [
-      "Missing content ownership (who writes copy and supplies images) stalls more freelance builds than technical bugs.",
-      "Weighting pillars prevents a confirmed logo from inflating readiness when pages, deadline, and budget are unknown.",
-      "Capping follow-up questions at 4–6 blockers increases client response rates dramatically.",
-    ],
-    sections: [
-      {
-        heading: "Not every missing answer carries equal risk",
-        paragraphs: [
-          "Knowing a client's preferred font matters far less than knowing whether they expect online payments or who is supplying the product copy. A weighted rubric reflects real delivery risk: pages/screens, core features, content ownership, timeline, and budget anchor the estimate.",
-          "When those core pillars remain empty, marking the brief 'Needs Clarification' protects both sides from mispriced fixed-fee commitments.",
-        ],
-      },
-      {
-        heading: "The quiet killer: Definition of Done",
-        paragraphs: [
-          "Most solo developers quote the build phase and leave handover unspoken. Agreeing on one sentence upfront—for example, live deployment on the client's domain, two revision rounds, and mobile QA on current Chrome and Safari—prevents endless 'one more tiny tweak' loops after launch.",
-        ],
-        callout:
-          "Never hide unknowns behind smooth prose. Leave every unresolved pillar visibly stamped 'To be confirmed' until the client answers.",
-      },
-    ],
-  },
-  {
-    slug: "handling-messy-whatsapp-and-hinglish-requests",
-    title: "Handling Messy WhatsApp & Hinglish Client Requests Without Sending a 20-Field Form",
-    excerpt:
-      "Real client leads arrive as voice-typed fragments, mixed Hindi-English chats, and hurried emails. Here is how to reply calmly and professionally in five short questions.",
-    category: "Freelance Ops",
-    readTime: "4 min read",
-    date: "Dec 2026",
+      "Automatic regex redaction of phone numbers, emails, URLs, and handles before inference—paired with zero database persistence and zero text logging.",
+    category: "Privacy by Design",
+    readTime: "3 min read",
+    tagTone: "berry",
     coverVariant: "hinglish-chat",
     keyTakeaways: [
-      "Informal cues like 'simple sa', 'jaldi', and 'sasta' carry the same scope risk as 'minimal', 'ASAP', and 'affordable'.",
-      "Masking phone numbers, emails, and URLs before AI triage protects client privacy without breaking quote verification.",
-      "Merging follow-up WhatsApp replies back into the original thread turns scattered messages into one auditable brief.",
+      "Phone numbers (including +91 and 10-digit Indian formats), emails, URLs, and @handles become tokens before leaving the server.",
+      "Bidirectional offset mapping keeps click-to-highlight exact in both Raw Input and Masked Sent to AI views.",
+      "No database, no disk retention, Cache-Control: no-store, and Gemini store=False on every request.",
     ],
     sections: [
       {
-        heading: "Meet clients where they message you",
+        heading: "Protect client contact details by default",
         paragraphs: [
-          "Sending a sterile 20-field intake questionnaire to a founder who just texted you from a referral kills warmth immediately. Great builders keep the conversation human while running rigorous triage privately behind the scenes.",
-          "When a message reads 'bhai ek simple sa website chahiye, jaldi complete kar dena, budget affordable rakhna', keeping the original phrasing verbatim preserves nuance while letting your follow-up ask cleanly in plain English for page count, target date, and budget range.",
+          "First-contact messages routinely include personal mobile numbers, client emails, and private staging links. With Mask PII enabled by default, BriefReady scrubs sensitive entities into deterministic tokens ([PHONE_1], [EMAIL_1], [URL_1], [HANDLE_1]) before calling Gemini.",
+          "Switch the pinned source viewer between Raw Input and Masked Sent to AI to verify exactly what left your workspace.",
         ],
       },
       {
-        heading: "Keep private client data off third-party logs",
+        heading: "Truly stateless end-to-end",
         paragraphs: [
-          "WhatsApp leads routinely include personal mobile numbers, emails, and staging URLs inside the very first chat. Scrubbing those into reversible tokens ([PHONE_1], [EMAIL_1]) before calling an extraction model—and keeping zero database storage—lets you work quickly without creating compliance baggage.",
+          "Audits live strictly in browser RAM for the active tab. Closing or refreshing wipes the session cleanly—and the backend logs metadata counts only, never client messages or quotes.",
+        ],
+      },
+    ],
+  },
+  {
+    number: "04",
+    slug: "from-raw-message-to-ready-to-quote",
+    title: "From Raw Message to 100% Ready-to-Quote",
+    excerpt:
+      "How multi-round follow-up merging resolves vague triggers, unlocks 'To be confirmed' pillars, and exports a builder-ready Markdown brief automatically.",
+    category: "Closed-Loop Triage",
+    readTime: "4 min read",
+    tagTone: "amber",
+    coverVariant: "nine-pillars",
+    keyTakeaways: [
+      "All unresolved pillars are covered—up to 6 balanced primary questions plus expandable optional gaps so nothing is dropped.",
+      "The pinned Merge Client Follow-Up dock stays visible above the fold across every tab for rapid multi-round updates.",
+      "When Round 2 resolves the final vague word, stale unclear entries clear automatically and the brief reaches 100% Ready to Quote.",
+    ],
+    sections: [
+      {
+        heading: "Closing every gap without losing proof",
+        paragraphs: [
+          "Client answers rarely arrive in one neat email. BriefReady combines `[INITIAL REQUEST]` with every `[CLIENT FOLLOW-UP]` round, re-runs deterministic verification from the very first follow-up marker, and suppresses resolved vague triggers like 'modern' once concrete reference sites are confirmed.",
+        ],
+        callout:
+          "Dynamic reply templates adapt tone across WhatsApp, Email, and Quick Ping—and switch cleanly into a confirmation reply at 0 open gaps.",
+      },
+      {
+        heading: "Ready for proposals in one click",
+        paragraphs: [
+          "Export the finished brief as crisp Markdown with verified quotes attached to every confirmed deliverable and a complete record of resolved pillars.",
         ],
       },
     ],
   },
 ];
 
-export function getBlogPost(slug: string): BlogPost | undefined {
-  return BLOG_POSTS.find((p) => p.slug === slug);
+export function getInsidePost(slug: string): DeepDivePost | undefined {
+  return INSIDE_POSTS.find((p) => p.slug === slug);
 }

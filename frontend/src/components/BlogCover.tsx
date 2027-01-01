@@ -1,10 +1,10 @@
-import type { BlogPost } from "../data/blogPosts";
+import type { DeepDivePost } from "../data/blogPosts";
 
 export function BlogCover({
   variant,
   className = "h-44 w-full",
 }: {
-  variant: BlogPost["coverVariant"];
+  variant: DeepDivePost["coverVariant"];
   className?: string;
 }) {
   return (

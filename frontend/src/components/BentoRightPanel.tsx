@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
+  ArrowLeft,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -10,15 +11,12 @@ import {
   Copy,
   Download,
   EyeOff,
-  Loader2,
-  MessageSquarePlus,
   Pencil,
   Plus,
   Quote,
   RefreshCw,
   RotateCcw,
   Search,
-  Send,
   ShieldCheck,
   Trash2,
   X,
@@ -45,10 +43,7 @@ interface BentoRightPanelProps {
   activeTab: BentoTab;
   filter: BentoFilter;
   searchQuery: string;
-  isMerging: boolean;
-  mergeError: string | null;
   mergeRound: number;
-  followUpText: string;
   replyTone: ReplyTone;
   replyVariant: number;
   onTabChange: (tab: BentoTab) => void;
@@ -63,12 +58,11 @@ interface BentoRightPanelProps {
   onAddDeliverable: (text: string) => void;
   onUpdateQuestion: (id: string, question: string) => void;
   onToggleQuestionIncluded: (id: string) => void;
-  onFollowUpTextChange: (value: string) => void;
   onReplyToneChange: (tone: ReplyTone) => void;
   onRephraseReply: () => void;
   onCopyQuestions: () => void;
   onExportMarkdown: () => void;
-  onRunMerge: (replyText: string) => void;
+  onFocusMergeDock: () => void;
 }
 
 const STATUS_META: Record<TriageStatus, { label: string; cls: string; icon: JSX.Element }> = {
@@ -94,10 +88,7 @@ export function BentoRightPanel({
   activeTab,
   filter,
   searchQuery,
-  isMerging,
-  mergeError,
   mergeRound,
-  followUpText,
   replyTone,
   replyVariant,
   onTabChange,
@@ -112,12 +103,11 @@ export function BentoRightPanel({
   onAddDeliverable,
   onUpdateQuestion,
   onToggleQuestionIncluded,
-  onFollowUpTextChange,
   onReplyToneChange,
   onRephraseReply,
   onCopyQuestions,
   onExportMarkdown,
-  onRunMerge,
+  onFocusMergeDock,
 }: BentoRightPanelProps) {
   const [editingTriageId, setEditingTriageId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
@@ -133,7 +123,6 @@ export function BentoRightPanel({
   const [editingQId, setEditingQId] = useState<string | null>(null);
   const [draftQText, setDraftQText] = useState("");
   const [optionalOpen, setOptionalOpen] = useState(false);
-  const [mergeOpen, setMergeOpen] = useState(false);
 
   const visibleBase = useMemo(
     () => (showDismissed ? audit.triage_items : audit.triage_items.filter((i) => !i.dismissed)),
@@ -164,11 +153,6 @@ export function BentoRightPanel({
     contradictions: audit.contradictions.length,
   };
 
-  const resolvedPillarLabels = useMemo(() => {
-    const map = new Map(audit.brief_fields.map((bf) => [bf.pillar_id, bf.label]));
-    return audit.resolved_pillars.map((pid) => map.get(pid) ?? pid);
-  }, [audit.brief_fields, audit.resolved_pillars]);
-
   const groups: TriageStatus[] =
     filter === "all"
       ? ["confirmed", "unclear", "missing"]
@@ -193,7 +177,7 @@ export function BentoRightPanel({
             [
               { id: "triage" as const, label: "Triage Audit" },
               { id: "brief" as const, label: "Draft Brief & Checklist" },
-              { id: "questions" as const, label: "Client Questions & Merge" },
+              { id: "questions" as const, label: "Client Questions" },
             ] as const
           ).map((tab) => (
             <button
@@ -914,10 +898,6 @@ export function BentoRightPanel({
             { id: "email", label: "Email" },
             { id: "quick", label: "Quick Ping" },
           ];
-          const followUpPlaceholder =
-            mergeRound >= 1
-              ? "Paste the client's next follow-up reply..."
-              : "Paste the client's reply here to resolve open gaps...";
 
           return (
             <div className="space-y-4">
@@ -1113,92 +1093,22 @@ export function BentoRightPanel({
                 </>
               )}
 
-              {/* Collapsible Follow-Up Reply Merge */}
-              <div className="rounded-2xl border border-line-inner bg-subtle">
-                <button
-                  type="button"
-                  onClick={() => setMergeOpen((p) => !p)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line-inner bg-surface text-ink">
-                      <MessageSquarePlus className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                        <span>Paste Client Follow-Up Reply</span>
-                        {mergeRound >= 1 && (
-                          <span className="rounded-full border border-proof-border bg-proof-bg px-2 py-0.5 font-mono text-xs font-semibold text-proof-text">
-                            Round #{mergeRound}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted">
-                        Calls <code className="font-mono">POST /api/merge</code> to re-verify resolved scope.
-                      </div>
-                    </div>
-                  </div>
-                  {mergeOpen ? (
-                    <ChevronUp className="h-4 w-4 text-muted" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-muted" />
-                  )}
-                </button>
-
-                {audit.is_merged && resolvedPillarLabels.length > 0 && (
-                  <div className="mx-4 mb-3 flex items-center gap-2 rounded-xl border border-confirmed-border bg-confirmed-bg px-3 py-2 text-xs font-semibold text-confirmed-text">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    <span>Resolved: {resolvedPillarLabels.join(", ")}</span>
-                  </div>
-                )}
-
-                {mergeOpen && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (isMerging || followUpText.trim().length < 10) return;
-                      onRunMerge(followUpText);
-                    }}
-                    className="space-y-3 border-t border-line-inner p-4"
-                  >
-                    <textarea
-                      value={followUpText}
-                      onChange={(e) => onFollowUpTextChange(e.target.value)}
-                      disabled={isMerging}
-                      rows={4}
-                      placeholder={followUpPlaceholder}
-                      className="w-full resize-y rounded-xl border border-line-inner bg-surface p-3 text-[14.5px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
-                    />
-                    {mergeError && (
-                      <div className="rounded-xl border border-missing-border bg-missing-bg px-3 py-2 text-xs font-semibold text-missing-text">
-                        {mergeError}
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs text-muted tabular-nums">
-                        {followUpText.length.toLocaleString()} chars
-                      </span>
-                      <button
-                        type="submit"
-                        disabled={isMerging || followUpText.trim().length < 10}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-anchor px-4 py-2 text-xs font-semibold text-anchor-ink disabled:opacity-45"
-                      >
-                        {isMerging ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Merging...
-                          </>
-                        ) : (
-                          <>
-                            <Send className="h-3.5 w-3.5" />
-                            Merge &amp; Re-Verify
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+              {/* Subtle Redirect Strip to Pinned Left Merge Dock */}
+              <button
+                type="button"
+                onClick={onFocusMergeDock}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#E99856]/40 bg-unclear-bg/50 px-4 py-3 text-left text-xs font-semibold text-ink transition-colors hover:border-[#E99856]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ArrowLeft className="h-3.5 w-3.5 text-[#E99856]" />
+                  <span>
+                    Got their reply? Paste it in the{" "}
+                    <strong className="text-unclear-text">Merge Client Follow-Up</strong> panel on
+                    the left.
+                  </span>
+                </span>
+                <span className="shrink-0 font-bold text-[#E99856]">Focus dock</span>
+              </button>
             </div>
           );
         })()}

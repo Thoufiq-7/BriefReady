@@ -166,3 +166,39 @@ def test_rate_limiter_returns_429_when_exceeded(client, monkeypatch):
     statuses = [client.post("/api/audit", json=req_body).status_code for _ in range(16)]
     assert statuses[:15] == [200] * 15
     assert statuses[15] == 429
+
+
+def test_root_health_and_cors_preflight_allow_authorization(client):
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+    preflight = client.options(
+        "/api/audit",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type, Authorization",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    allowed_headers = (preflight.headers.get("access-control-allow-headers") or "").lower()
+    assert "content-type" in allowed_headers
+    assert "authorization" in allowed_headers
+
+
+def test_allowed_origins_trims_whitespace_and_trailing_slashes():
+    from app.config import Settings
+
+    cfg = Settings(
+        ALLOWED_ORIGINS=" https://briefready.vercel.app/ , http://localhost:5173/// ,   , / , https://preview.example.com "
+    )
+    assert cfg.cors_origins == [
+        "https://briefready.vercel.app",
+        "http://localhost:5173",
+        "https://preview.example.com",
+    ]
+
+    empty_cfg = Settings(ALLOWED_ORIGINS="  , / ,   ")
+    assert empty_cfg.cors_origins == ["http://localhost:5173"]

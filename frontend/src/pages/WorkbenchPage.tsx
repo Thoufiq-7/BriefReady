@@ -71,14 +71,20 @@ export function WorkbenchPage() {
   const [showNewModal, setShowNewModal] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isSlowRequest, setIsSlowRequest] = useState(false);
   const [pipelineStep, setPipelineStep] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isMerging, setIsMerging] = useState(false);
+  const [isSlowMerge, setIsSlowMerge] = useState(false);
   const [mergeError, setMergeError] = useState<string | null>(null);
   const [mergeRound, setMergeRound] = useState(0);
   const [followUpText, setFollowUpText] = useState("");
   const [replyTone, setReplyTone] = useState<ReplyTone>("whatsapp");
   const [replyVariant, setReplyVariant] = useState(0);
+  const [mergePulse, setMergePulse] = useState(false);
+
+  const followUpInputRef = useRef<HTMLTextAreaElement>(null);
+  const mergePulseTimerRef = useRef<number | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -110,6 +116,7 @@ export function WorkbenchPage() {
     return () => {
       cancelled = true;
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (mergePulseTimerRef.current) window.clearTimeout(mergePulseTimerRef.current);
     };
   }, []);
 
@@ -195,12 +202,16 @@ export function WorkbenchPage() {
     setErrorMessage(null);
     setMergeError(null);
     setIsLoading(true);
+    setIsSlowRequest(false);
     try {
-      const result = await runAudit({
-        raw_text: textToAudit,
-        domain: domainToAudit,
-        mask_pii: maskPii,
-      });
+      const result = await runAudit(
+        {
+          raw_text: textToAudit,
+          domain: domainToAudit,
+          mask_pii: maskPii,
+        },
+        { onSlow: () => setIsSlowRequest(true) },
+      );
       if (isDemoParam) setSearchParams({}, { replace: true });
       setMergeRound(0);
       setFollowUpText("");
@@ -211,6 +222,7 @@ export function WorkbenchPage() {
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to audit client request.");
     } finally {
+      setIsSlowRequest(false);
       setIsLoading(false);
     }
   };
@@ -219,13 +231,17 @@ export function WorkbenchPage() {
     if (!activeAudit) return;
     setMergeError(null);
     setIsMerging(true);
+    setIsSlowMerge(false);
     try {
-      const result = await runMergeAudit({
-        original_text: activeAudit.source_text,
-        client_reply: clientReply,
-        domain: activeAudit.domain,
-        mask_pii: maskPii,
-      });
+      const result = await runMergeAudit(
+        {
+          original_text: activeAudit.source_text,
+          client_reply: clientReply,
+          domain: activeAudit.domain,
+          mask_pii: maskPii,
+        },
+        { onSlow: () => setIsSlowMerge(true) },
+      );
       const existingTitle = sessionAudits.find((e) => e.id === activeAuditId)?.title;
       const nextRound = mergeRound + 1;
       setMergeRound(nextRound);
@@ -243,6 +259,7 @@ export function WorkbenchPage() {
     } catch (err) {
       setMergeError(err instanceof Error ? err.message : "Failed to merge follow-up reply.");
     } finally {
+      setIsSlowMerge(false);
       setIsMerging(false);
     }
   };
@@ -259,6 +276,23 @@ export function WorkbenchPage() {
       setShowNewModal(true);
     }
     showToast(`Loaded "${sample.title}"`);
+  };
+
+  const handleFocusMergeDock = () => {
+    setMergePulse(true);
+    followUpInputRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    followUpInputRef.current?.focus();
+    if (mergePulseTimerRef.current) window.clearTimeout(mergePulseTimerRef.current);
+    mergePulseTimerRef.current = window.setTimeout(() => setMergePulse(false), 1800);
+  };
+
+  const handleLoadSampleReply = () => {
+    const sampleReplies = [
+      "Pages needed: Home, Menu, Reservations, Gallery, and Contact. Design references we love: https://roastlab.example and https://brewco.example using our existing logo. Target launch date is 20 June 2027. Budget is $3,000 fixed.",
+      "Target audience is neighborhood coffee commuters and weekend brunch guests. We will supply all final drink menu copy and photos. Build in React hosted on Vercel with our domain roastcafe.example. Done means live deployment, 2 revision rounds, and mobile Chrome/Safari QA.",
+    ];
+    setFollowUpText(sampleReplies[mergeRound % sampleReplies.length]);
+    handleFocusMergeDock();
   };
 
   const handleCopyQuestions = async () => {
@@ -292,7 +326,7 @@ export function WorkbenchPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink lg:h-screen lg:max-h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen bg-wb-canvas text-ink lg:h-screen lg:max-h-screen lg:overflow-hidden">
       {/* Collapsible Side Panel → 64px Thin Icon Rail */}
       <BentoSidebar
         domain={activeAudit ? activeAudit.domain : domain}
@@ -413,6 +447,7 @@ export function WorkbenchPage() {
             domain={domain}
             maskPii={maskPii}
             isLoading={isLoading}
+            isSlow={isSlowRequest}
             activeStepIndex={pipelineStep}
             errorMessage={errorMessage}
             samples={samples}
@@ -441,7 +476,11 @@ export function WorkbenchPage() {
                   onClick={() => handleRunAudit(activeAudit.source_text, activeAudit.domain)}
                   className="rounded-full bg-anchor px-3.5 py-1 text-xs font-semibold text-anchor-ink hover:opacity-90 disabled:opacity-50"
                 >
-                  {isLoading ? "Running live..." : "Run Live Audit →"}
+                  {isLoading
+                    ? isSlowRequest
+                      ? "Waking up backend server..."
+                      : "Running live..."
+                    : "Run Live Audit →"}
                 </button>
               </div>
             )}
@@ -461,7 +500,18 @@ export function WorkbenchPage() {
               <BentoSourcePanel
                 audit={activeAudit}
                 activeHighlight={activeHighlight}
+                followUpText={followUpText}
+                mergeRound={mergeRound}
+                isMerging={isMerging}
+                isSlowMerge={isSlowMerge}
+                mergeError={mergeError}
+                isDemoPreview={isDemoPreview}
+                mergePulse={mergePulse}
+                followUpInputRef={followUpInputRef}
                 onClearHighlight={() => setActiveHighlight(null)}
+                onFollowUpTextChange={setFollowUpText}
+                onLoadSampleReply={handleLoadSampleReply}
+                onRunMerge={handleRunMerge}
               />
 
               <BentoRightPanel
@@ -469,10 +519,7 @@ export function WorkbenchPage() {
                 activeTab={activeTab}
                 filter={filter}
                 searchQuery={searchQuery}
-                isMerging={isMerging}
-                mergeError={mergeError}
                 mergeRound={mergeRound}
-                followUpText={followUpText}
                 replyTone={replyTone}
                 replyVariant={replyVariant}
                 onTabChange={setActiveTab}
@@ -566,7 +613,6 @@ export function WorkbenchPage() {
                     ),
                   }))
                 }
-                onFollowUpTextChange={setFollowUpText}
                 onReplyToneChange={(tone) => {
                   setReplyTone(tone);
                   setReplyVariant(0);
@@ -574,7 +620,7 @@ export function WorkbenchPage() {
                 onRephraseReply={() => setReplyVariant((v) => v + 1)}
                 onCopyQuestions={handleCopyQuestions}
                 onExportMarkdown={handleExportMarkdown}
-                onRunMerge={handleRunMerge}
+                onFocusMergeDock={handleFocusMergeDock}
               />
             </div>
           </>
@@ -589,6 +635,7 @@ export function WorkbenchPage() {
           domain={domain}
           maskPii={maskPii}
           isLoading={isLoading}
+          isSlow={isSlowRequest}
           activeStepIndex={pipelineStep}
           errorMessage={errorMessage}
           samples={samples}

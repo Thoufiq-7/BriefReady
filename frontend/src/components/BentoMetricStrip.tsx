@@ -81,7 +81,7 @@ export function BentoMetricStrip({
     <section aria-label="Bento audit overview" className="relative shrink-0">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Card 1: Scope Readiness — 12-Segment Semicircular Arc Gauge */}
-        <div className="flex min-h-[152px] items-center justify-between gap-4 rounded-[24px] border border-line bg-surface px-5 py-4 shadow-card lg:col-span-4">
+        <div className="flex min-h-[146px] items-center justify-between gap-4 rounded-[24px] border border-line bg-surface px-5 py-3.5 shadow-card lg:col-span-4">
           <div className="relative flex h-[112px] w-[190px] shrink-0 items-end justify-center">
             <svg viewBox="0 0 220 120" className="h-full w-full" aria-hidden="true">
               {Array.from({ length: ARC_SEGMENTS }, (_, i) => {
@@ -134,7 +134,7 @@ export function BentoMetricStrip({
         </div>
 
         {/* Card 2: Triage & Risk Breakdown */}
-        <div className="flex min-h-[152px] flex-col justify-between gap-3 rounded-[24px] border border-line bg-surface px-5 py-4 shadow-card lg:col-span-5">
+        <div className="flex min-h-[146px] flex-col justify-between gap-2.5 rounded-[24px] border border-line bg-surface px-5 py-3.5 shadow-card lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-label">
               Triage Overview
@@ -216,19 +216,19 @@ export function BentoMetricStrip({
           </div>
         </div>
 
-        {/* Card 3: Quote Verifier Integrity — Dark Contrast Anchor Circular Ring */}
-        <div className="flex min-h-[152px] items-center justify-between gap-3 rounded-[24px] border border-[#262B36] bg-[#15171B] px-5 py-4 text-[#F2F5F9] shadow-card dark:bg-[#1A1E27] dark:border-[#303846] lg:col-span-3">
-          <div className="relative h-[108px] w-[108px] shrink-0">
+        {/* Card 3: Quote Verifier Integrity — Midnight Contrast Anchor Circular Ring */}
+        <div className="flex min-h-[146px] items-center justify-between gap-3 rounded-[24px] border border-[rgba(224,180,178,0.16)] bg-[#1A1836] px-5 py-3.5 text-[#F7F2F2] shadow-card dark:bg-[#1A1836] lg:col-span-3">
+          <div className="relative h-[104px] w-[104px] shrink-0">
             <svg viewBox="0 0 108 108" className="h-full w-full" aria-hidden="true">
               {dotPositions.map((d, i) => (
-                <circle key={i} cx={d.cx} cy={d.cy} r="2.2" fill="#465066" />
+                <circle key={i} cx={d.cx} cy={d.cy} r="2.2" fill="#4B436E" />
               ))}
               <circle
                 cx="54"
                 cy="54"
                 r={ringR}
                 fill="none"
-                stroke="#293040"
+                stroke="#2C2752"
                 strokeWidth="7"
               />
               <circle
@@ -236,7 +236,7 @@ export function BentoMetricStrip({
                 cy="54"
                 r={ringR}
                 fill="none"
-                stroke={vs.hallucinations_blocked_count > 0 ? "#F36835" : "#6EE7B7"}
+                stroke={vs.hallucinations_blocked_count > 0 ? "#E99856" : "#6EE7B7"}
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeDasharray={ringCirc}
@@ -245,23 +245,23 @@ export function BentoMetricStrip({
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-xl font-bold leading-none text-[#F2F5F9] tabular-nums">
+              <span className="text-xl font-bold leading-none text-[#F7F2F2] tabular-nums">
                 {Math.round(vs.quote_integrity_pct)}%
               </span>
-              <span className="mt-1 text-xs font-medium text-[#B8C1D0]">Proof</span>
+              <span className="mt-1 text-xs font-medium text-[#E0B4B2]">Proof</span>
             </div>
           </div>
 
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#9AA4B8]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#E0B4B2]">
               Quote Verifier
             </div>
-            <div className="text-base font-bold text-[#F2F5F9] tabular-nums">
+            <div className="text-base font-bold text-[#F7F2F2] tabular-nums">
               {vs.verified_quotes_count}/{vs.total_claims_checked} Verbatim
             </div>
             <div
               className={`text-xs font-semibold ${
-                vs.hallucinations_blocked_count > 0 ? "text-[#FDA4AF]" : "text-[#6EE7B7]"
+                vs.hallucinations_blocked_count > 0 ? "text-[#E99856]" : "text-[#6EE7B7]"
               }`}
             >
               {vs.hallucinations_blocked_count > 0

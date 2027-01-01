@@ -3,71 +3,99 @@
 @tailwind utilities;
 
 :root {
-  /* Light Mode — "Studio Mist, Chalk & Signal Persimmon" */
-  --bg-canvas: #eaecef;
-  --bg-surface: #fafbfb;
-  --bg-subtle: #f2f4f7;
-  --br-border: #dfe3e9;
-  --br-border-inner: #e2e6ed;
-  --br-ink: #14161a;
-  --br-muted: #4b5260;
-  --br-label: #5f6675;
-  --br-anchor: #15171b;
-  --br-anchor-ink: #f5f7fa;
-  --br-accent: #c84312;
-  --br-accent-hover: #b33b0f;
-  --br-accent-ink: #fafbfb;
-  --br-accent-gauge: #ea541b;
-  --br-highlight: #ea541b;
-  --br-shadow: rgba(20, 22, 26, 0.12);
+  /* Dusk Minimal — Light Mode */
+  --bg-canvas: #faf8f8;
+  --bg-workbench: #f7f4f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4efef;
+  --br-border: #e8dcdd;
+  --br-border-inner: rgba(98, 35, 71, 0.14);
+
+  /* Midnight Thin Rail */
+  --bg-rail: #1a1836;
+  --rail-ink: #e0b4b2;
+  --rail-surface: #28244a;
+  --rail-border: rgba(224, 180, 178, 0.18);
+
+  --br-ink: #1a1836;
+  --br-muted: #5c4a56;
+  --br-label: #705d69;
+
+  /* Brand & Dusk Accents */
+  --br-blush: #e0b4b2;
+  --br-amber: #e99856;
+  --br-berry: #a54055;
+  --br-plum: #622347;
+
+  --br-anchor: #1a1836;
+  --br-anchor-ink: #f7f2f2;
+  --br-accent: #42164b;
+  --br-accent-hover: #622347;
+  --br-accent-ink: #ffffff;
+  --br-accent-gauge: #e99856;
+  --br-highlight: #a54055;
+  --br-quote-highlight-bg: rgba(224, 180, 178, 0.45);
+  --br-quote-highlight-border: #a54055;
+  --br-shadow: rgba(26, 24, 54, 0.12);
 
   /* Accessible Semantic Triage — Light */
-  --br-confirmed-bg: #e6f7f0;
-  --br-confirmed-border: #7dd3b0;
-  --br-confirmed-text: #0e5a3e;
-  --br-unclear-bg: #fef5e1;
-  --br-unclear-border: #f1c46d;
-  --br-unclear-text: #8a5006;
-  --br-missing-bg: #fdecef;
-  --br-missing-border: #f3a2b3;
-  --br-missing-text: #9b1c38;
-  --br-proof-bg: #e9f3fe;
-  --br-proof-border: #93c5fd;
-  --br-proof-text: #1d4ed8;
+  --br-confirmed-bg: #e6f6ef;
+  --br-confirmed-border: #7ed3b2;
+  --br-confirmed-text: #0c593d;
+  --br-unclear-bg: #fdf2e6;
+  --br-unclear-border: #e9b47c;
+  --br-unclear-text: #8a470a;
+  --br-missing-bg: #fbecef;
+  --br-missing-border: #dc96a5;
+  --br-missing-text: #8c2840;
+  --br-proof-bg: #f5edf1;
+  --br-proof-border: #cfa8ba;
+  --br-proof-text: #622347;
 }
 
 .dark {
-  /* Dark Mode — "Layered Graphite, Elevated Slate & Warm Tangelo" */
-  --bg-canvas: #0e1014;
-  --bg-surface: #161920;
-  --bg-subtle: #1f242e;
-  --br-border: #262b36;
-  --br-border-inner: #303846;
-  --br-ink: #f2f5f9;
-  --br-muted: #b8c1d0;
-  --br-label: #8a94a6;
-  --br-anchor: #edf0f5;
-  --br-anchor-ink: #111318;
-  --br-accent: #f36835;
-  --br-accent-hover: #ff7a4a;
-  --br-accent-ink: #111318;
-  --br-accent-gauge: #f36835;
-  --br-highlight: #f36835;
-  --br-shadow: rgba(4, 6, 10, 0.55);
+  /* Dusk Minimal — Dark Mode (Minimal Midnight) */
+  --bg-canvas: #121026;
+  --bg-workbench: #121026;
+  --bg-surface: #1a1836;
+  --bg-subtle: #231f44;
+  --br-border: rgba(224, 180, 178, 0.14);
+  --br-border-inner: rgba(224, 180, 178, 0.14);
+
+  /* Deeper Midnight Thin Rail */
+  --bg-rail: #0e0c1e;
+  --rail-ink: #e0b4b2;
+  --rail-surface: #1d193a;
+  --rail-border: rgba(224, 180, 178, 0.16);
+
+  --br-ink: #f7f2f2;
+  --br-muted: #e0b4b2;
+  --br-label: #aa9bb3;
+
+  --br-anchor: #f7f2f2;
+  --br-anchor-ink: #1a1836;
+  --br-accent: #e99856;
+  --br-accent-hover: #f2aa6e;
+  --br-accent-ink: #1a1836;
+  --br-accent-gauge: #e99856;
+  --br-highlight: #e99856;
+  --br-quote-highlight-bg: rgba(98, 35, 71, 0.65);
+  --br-quote-highlight-border: #e99856;
+  --br-shadow: rgba(8, 6, 18, 0.55);
 
   /* Accessible Semantic Triage — Dark */
-  --br-confirmed-bg: #123328;
-  --br-confirmed-border: #237d5e;
+  --br-confirmed-bg: #123228;
+  --br-confirmed-border: #257d5e;
   --br-confirmed-text: #6ee7b7;
-  --br-unclear-bg: #352811;
-  --br-unclear-border: #9e6e19;
-  --br-unclear-text: #fcd34d;
-  --br-missing-bg: #391a21;
-  --br-missing-border: #b3425a;
-  --br-missing-text: #fda4af;
-  --br-proof-bg: #152a42;
-  --br-proof-border: #3572b0;
-  --br-proof-text: #7dd3fc;
+  --br-unclear-bg: rgba(233, 152, 86, 0.18);
+  --br-unclear-border: #e99856;
+  --br-unclear-text: #f7b983;
+  --br-missing-bg: rgba(165, 64, 85, 0.24);
+  --br-missing-border: #a54055;
+  --br-missing-text: #f1b4bf;
+  --br-proof-bg: rgba(98, 35, 71, 0.44);
+  --br-proof-border: #9e547c;
+  --br-proof-text: #eed0ce;
 }
 
 @layer base {
@@ -88,24 +116,32 @@
   }
 
   ::selection {
-    background-color: var(--br-accent);
-    color: var(--br-accent-ink);
+    background-color: var(--br-amber);
+    color: #1a1836;
   }
 }
 
-.editorial-paper-rule {
-  background-image: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--br-border) 50%, transparent) 1px,
-    transparent 1px
+/* Whisper-soft blush radial tint only on landing hero — flat minimal elsewhere */
+.hero-whisper {
+  background-image: radial-gradient(
+    ellipse 60% 42% at 50% 0%,
+    rgba(224, 180, 178, 0.14) 0%,
+    transparent 70%
   );
-  background-size: 96px 100%;
 }
 
-/* Sleek thin custom scrollbars for independent fixed-height panes */
+.dark .hero-whisper {
+  background-image: radial-gradient(
+    ellipse 60% 42% at 50% 0%,
+    rgba(26, 24, 54, 0.72) 0%,
+    transparent 72%
+  );
+}
+
+/* Sleek thin custom scrollbars for fixed-height panes */
 .pane-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--br-border-inner) transparent;
+  scrollbar-color: var(--br-border) transparent;
 }
 
 .pane-scroll::-webkit-scrollbar {
@@ -118,7 +154,7 @@
 }
 
 .pane-scroll::-webkit-scrollbar-thumb {
-  background: var(--br-border-inner);
+  background: var(--br-border);
   border-radius: 9999px;
 }
 
@@ -127,17 +163,25 @@
 }
 
 .vague-underline {
-  text-decoration: underline wavy var(--br-unclear-text);
+  text-decoration: underline wavy #e99856;
   text-underline-offset: 4px;
   text-decoration-thickness: 1.5px;
 }
 
+.quote-jump-mark {
+  background-color: var(--br-quote-highlight-bg);
+  border-left: 3px solid var(--br-quote-highlight-border);
+  border-radius: 4px;
+  padding: 1px 4px;
+  color: var(--br-ink);
+}
+
 @keyframes quotePulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--br-accent-gauge) 55%, transparent);
+    box-shadow: 0 0 0 0 rgba(233, 152, 86, 0.6);
   }
   70% {
-    box-shadow: 0 0 0 7px transparent;
+    box-shadow: 0 0 0 8px transparent;
   }
   100% {
     box-shadow: 0 0 0 0 transparent;

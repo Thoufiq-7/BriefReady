@@ -73,7 +73,7 @@ $env:FRONTEND_PORT=8080; docker compose up --build
 | `FRONTEND_PORT` | `3000` | Host port mapped to the frontend Nginx container (`80`) |
 | `BACKEND_PORT` | `8000` | Host port mapped to the FastAPI container (`8000`) |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated CORS origins allowed by FastAPI |
-| `VITE_API_BASE_URL` | `""` *(in Docker)* | Build-time frontend API base URL; empty uses same-origin `/api/...` via Nginx |
+| `VITE_API_BASE_URL` | `http://localhost:8000` *(local)* / `""` *(Docker)* | Build-time frontend API base URL; unset defaults to `http://localhost:8000`, `""` uses same-origin `/api/...` via Nginx, and production sets your Render URL |
 
 ---
 
@@ -139,7 +139,32 @@ cd frontend && npm run build
 
 ---
 
-## Cloud Deployment
+## Deploy to Production (Render + Vercel)
 
-- **Backend (Render):** Use `backend/render.yaml` (`rootDir: backend`). Set `GEMINI_API_KEY` and `ALLOWED_ORIGINS` (your Vercel URL). Health check: `/api/health` (or `/health`).
-- **Frontend (Vercel):** Use `frontend/vercel.json` (Root Directory: `frontend`). Set `VITE_API_BASE_URL` to your Render backend URL.
+### 1. Backend on Render (Python Web Service)
+Deploy using the root [`render.yaml`](render.yaml) blueprint (`New → Blueprint`), or create a Web Service manually:
+- **Root Directory:** `backend`
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path:** `/health` (returns HTTP `200` with zero Gemini call)
+- **Plan / Region:** `free` / `singapore` (`PYTHON_VERSION=3.12.8`)
+- **Environment Variables:**
+  - `GEMINI_API_KEY` — your Google Gemini API key
+  - `GEMINI_MODEL` — optional override (defaults to `gemini-3.5-flash-lite`)
+  - `ALLOWED_ORIGINS` — comma-separated frontend origins (initially a placeholder, then updated in Step 3)
+
+### 2. Frontend on Vercel (Vite SPA)
+Import the repo in Vercel (`frontend/vercel.json` handles SPA rewrites so `/workbench`, `/workbench?demo=true`, and `/about` never `404`):
+- **Root Directory:** `frontend`
+- **Framework Preset:** `Vite`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variable:**
+  - `VITE_API_BASE_URL` — your live Render backend URL (e.g. `https://briefready-api.onrender.com`; trailing slashes are stripped automatically)
+
+### 3. Post-Deploy CORS Update
+After Vercel assigns your production domain, update **`ALLOWED_ORIGINS`** on Render to include it (without a trailing slash; the backend also trims whitespace and strips trailing slashes automatically):
+```text
+https://your-app.vercel.app
+```
+Render free-tier instances sleep when idle. In production, the frontend sends one silent `GET /health` wake-up ping on mount and shows a friendly *"Waking up backend server..."* indicator if any audit or merge request takes longer than 6 seconds (90s request timeout).

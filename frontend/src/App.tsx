@@ -1,5 +1,6 @@
-import { useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { pingHealth } from "./api/client";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AuthPage } from "./pages/AuthPage";
@@ -22,7 +23,20 @@ function ScrollHandler() {
   return null;
 }
 
+function LegacyBlogRedirect() {
+  const { slug } = useParams<{ slug: string }>();
+  return <Navigate to={slug ? `/about/${slug}` : "/about"} replace />;
+}
+
 export function App() {
+  const healthPingedRef = useRef(false);
+
+  useEffect(() => {
+    if (!import.meta.env.PROD || healthPingedRef.current) return;
+    healthPingedRef.current = true;
+    pingHealth();
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -30,8 +44,11 @@ export function App() {
           <ScrollHandler />
           <Routes>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/blog" element={<BlogIndexPage />} />
-            <Route path="/blog/:slug" element={<BlogArticlePage />} />
+            <Route path="/about" element={<BlogIndexPage />} />
+            <Route path="/about/:slug" element={<BlogArticlePage />} />
+            {/* Legacy /blog redirects so zero existing URLs 404 */}
+            <Route path="/blog" element={<Navigate to="/about" replace />} />
+            <Route path="/blog/:slug" element={<LegacyBlogRedirect />} />
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
             <Route path="/workbench" element={<WorkbenchPage />} />
