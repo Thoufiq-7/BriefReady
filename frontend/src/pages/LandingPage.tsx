@@ -1,6 +1,5 @@
 import { ArrowRight, Clock, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { BlogCover } from "../components/BlogCover";
 import { Footer } from "../components/Footer";
 import { HeroInfographic } from "../components/HeroInfographic";
 import { Navbar } from "../components/Navbar";
@@ -114,35 +113,36 @@ export function LandingPage() {
                 <Link
                   key={post.slug}
                   to={`/about/${post.slug}`}
-                  className="group flex flex-col rounded-3xl border border-line bg-surface p-6 shadow-card transition-all hover:border-berry/50"
+                  className="group flex flex-col justify-between rounded-3xl border border-line bg-surface p-7 shadow-card transition-all hover:border-berry/50 sm:p-8"
                 >
-                  <BlogCover variant={post.coverVariant} className="h-44 w-full" />
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-mono font-bold text-label">{post.number}</span>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 font-semibold ${
-                        post.tagTone === "amber"
-                          ? "border-unclear-border bg-unclear-bg text-unclear-text"
-                          : "border-missing-border bg-missing-bg text-missing-text"
-                      }`}
-                    >
-                      {post.category}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-muted">
-                      <Clock className="h-3.5 w-3.5" />
-                      {post.readTime}
-                    </span>
+                  <div>
+                    <div className="mb-4 flex flex-wrap items-center gap-2.5 text-xs">
+                      <span className="font-mono font-bold text-label">{post.number}</span>
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 font-semibold ${
+                          post.tagTone === "amber"
+                            ? "border-unclear-border bg-unclear-bg text-unclear-text"
+                            : "border-missing-border bg-missing-bg text-missing-text"
+                        }`}
+                      >
+                        {post.category}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-muted">
+                        <Clock className="h-3.5 w-3.5" />
+                        {post.readTime}
+                      </span>
+                    </div>
+                    <h3 className="mb-3 font-serif text-2xl font-medium leading-snug text-ink group-hover:text-berry">
+                      {post.title}
+                    </h3>
+                    <p className="text-[14.5px] leading-relaxed text-muted">
+                      {post.excerpt}
+                    </p>
                   </div>
-                  <h3 className="mt-3 font-serif text-2xl font-medium leading-snug text-ink group-hover:text-berry">
-                    {post.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">
-                    {post.excerpt}
-                  </p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-ink">
-                    Explore module
+                  <div className="mt-6 flex items-center gap-1.5 border-t border-line pt-4 text-xs font-bold text-ink">
+                    <span>Explore module</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                  </span>
+                  </div>
                 </Link>
               ))}
             </div>
