@@ -213,6 +213,7 @@ def create_app() -> FastAPI:
             content={"detail": "Invalid request payload.", "errors": errors},
         )
 
+    @app.get("/health", response_model=HealthResponse, include_in_schema=False)
     @app.get("/api/health", response_model=HealthResponse)
     def health(cfg: Settings = Depends(get_settings)) -> HealthResponse:
         key = cfg.gemini_api_key.strip()

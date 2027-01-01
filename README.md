@@ -6,12 +6,83 @@ BriefReady is **not** a chatbot and **not** a client-facing portal. Clients neve
 
 ---
 
+## Quick Start with Docker (Recommended — Windows / macOS / Linux)
+
+BriefReady ships with multi-arch Docker images (`linux/amd64` and `linux/arm64` — Intel, Apple Silicon, Windows, and Linux), zero shell entrypoint scripts (no Windows CRLF issues), and an internal Nginx reverse proxy so the frontend and backend share the same origin with zero CORS setup.
+
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows / macOS) or Docker Engine with the Compose plugin (Linux)
+- A free [Gemini API key](https://aistudio.google.com/apikey)
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/Thoufiq-7/BriefReady.git
+cd BriefReady
+```
+
+### 2. Configure your `.env`
+**macOS / Linux:**
+```bash
+cp .env.example .env
+```
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and set your `GEMINI_API_KEY` (`.env` is gitignored so your key is never committed).
+
+### 3. Build & start the full stack
+```bash
+docker compose up --build
+```
+*(Add `-d` to run in detached background mode: `docker compose up --build -d`.)*
+
+### Live URLs
+| Service | URL |
+| :--- | :--- |
+| Web App | `http://localhost:3000` |
+| Interactive Demo Workbench | `http://localhost:3000/workbench?demo=true` |
+| Backend Health (direct / via Nginx) | `http://localhost:8000/health` · `http://localhost:3000/health` |
+| OpenAPI Docs | `http://localhost:8000/api/docs` |
+
+### Common Docker Commands
+```bash
+# Stop and remove containers
+docker compose down
+
+# Follow container logs
+docker compose logs -f
+
+# Run on a custom frontend port (macOS / Linux)
+FRONTEND_PORT=8080 docker compose up --build
+
+# Run on a custom frontend port (Windows PowerShell)
+$env:FRONTEND_PORT=8080; docker compose up --build
+```
+
+---
+
+## Environment Variables
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | *(required for live audits)* | Google Gemini API key used by `/api/audit` and `/api/merge` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Optional Gemini model override (leave empty for default) |
+| `FRONTEND_PORT` | `3000` | Host port mapped to the frontend Nginx container (`80`) |
+| `BACKEND_PORT` | `8000` | Host port mapped to the FastAPI container (`8000`) |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Comma-separated CORS origins allowed by FastAPI |
+| `VITE_API_BASE_URL` | `""` *(in Docker)* | Build-time frontend API base URL; empty uses same-origin `/api/...` via Nginx |
+
+---
+
 ## Visual System & Dual Theme
 
-- **Light Mode (*"Warm Vellum & Deep Pine"*):** `#F5F2EB` canvas, `#FBF9F4` surface, `#EAE5DA` subtle limestone, `#DDD6C7` borders, `#1C201E` ink, `#1E4D3B` deep forest pine accent, `#C46D4E` muted terracotta highlight.
-- **Dark Mode (*"Smoked Basalt & Muted Sage-Chartreuse"*):** `#121413` canvas, `#1A1D1B` olive-charcoal surface, `#232725` basalt subtle, `#2E3430` borders, `#EFECE5` parchment ink, `#C7DA6E` muted chartreuse-sage accent, `#DE7E5D` muted coral-terracotta highlight.
+- **Light Mode (*"Studio Mist, Chalk & Signal Persimmon"*):** `#EAECEF` canvas, `#FAFBFB` bento cards, `#F2F4F7` inner cards, `#15171B` contrast anchor, `#C84312` primary CTA, `#EA541B` arc gauge.
+- **Dark Mode (*"Layered Graphite, Elevated Slate & Warm Tangelo"*):** `#0E1014` canvas, `#161920` bento cards, `#1F242E` inner sub-cards, `#EDF0F5` active contrast pills, `#F36835` tangelo accent.
 - **Typography:** `Fraunces` (editorial display serif), `Plus Jakarta Sans` (UI/body), `JetBrains Mono` (scores, counts, offsets, `tabular-nums`).
-- **Strictly zero** pure `#FFFFFF`, pure `#000000`, neon gradients, or glowing blobs. Accessible semantic triage pills always pair **icon + text label + tint**.
+- **Accessible Triage Badges:** Always pair **icon + text label + border + tinted fill** (`Confirmed`, `Unclear`, `Missing / To be confirmed`, `Verified Proof`).
 
 ---
 
@@ -19,12 +90,12 @@ BriefReady is **not** a chatbot and **not** a client-facing portal. Clients neve
 
 | Route | Description |
 | :--- | :--- |
-| `/` | Asymmetric editorial Landing Page with looping Framer Motion + SVG **Hero Infographic** (`Raw Chat → Verifier → Clean Triage → Honest Brief`), proof stat strip, **Field Notes** blog grid, and 3-step protection cards |
+| `/` | Asymmetric editorial Landing Page with looping Framer Motion + SVG **Hero Infographic**, proof stat strip, **Field Notes** blog grid, and 3-step protection cards |
 | `/blog` | Filterable Field Notes & Scoping Playbooks (`All`, `Scope Creep`, `Anti-Hallucination`, `Freelance Ops`) |
-| `/blog/:slug` | Clean editorial article reader with key takeaways, blockquotes, and CTA into the workbench |
+| `/blog/:slug` | Editorial article reader with key takeaways, blockquotes, and workbench CTA |
 | `/login`, `/signup` | Split-screen minimalist auth (`localStorage` demo auth, role selector, show/hide password, and 1-click **Continue as Guest**) |
-| `/workbench` | Minimalist dual-theme scoping workbench (slim `240px` rail, 4-metric strip, `38%` sticky source viewer, `62%` 3-tab audit dashboard) |
-| `/workbench?demo=true` | Instant 1-click interactive **Cafe Website sample walkthrough** (labeled as demo walkthrough with a button to trigger a live Gemini audit) |
+| `/workbench` | Fixed-viewport tactile bento scoping workbench with collapsible `252px ↔ 64px` icon rail, 12-segment arc gauge, dotted circular quote-verifier ring, and independent Left Source / Right Triage split scrolling |
+| `/workbench?demo=true` | Instant 1-click interactive **Cafe Website walkthrough** (clearly labeled with a **Run Live Audit →** button) |
 
 ---
 
@@ -32,15 +103,15 @@ BriefReady is **not** a chatbot and **not** a client-facing portal. Clients neve
 
 1. **Input Guardrails & PII Masking (`main.py`, `pii.py`):** Enforces `10–6,000` chars (`422`), sliding-window IP rate limit (`15 req/min`), zero text logging, and regex scrubbing of emails (`[EMAIL_n]`), international/Indian phones (`[PHONE_n]`), URLs (`[URL_n]`), and `@handles` (`[HANDLE_n]`) with bidirectional offset mapping back to original text.
 2. **Anti-Injection Structured Extraction (`prompts.py`, `llm.py`):** Wraps sanitized client text inside `<client_message>...</client_message>` XML delimiters and calls Gemini via `google-genai` Interactions API (`store=False`, strict JSON schema `response_format`, default model `gemini-3.5-flash-lite` configurable via `GEMINI_MODEL`).
-3. **Deterministic Substring Quote Verifier (`verifier.py`):** Normalizes smart quotes, dashes, and whitespace while tracking exact `[start, end)` spans. Auto-demotes any `confirmed` claim whose quote is missing or fabricated (`confirmed` → `unclear`, clears fake quote, increments `hallucinations_blocked_count`).
-4. **Deterministic Vague-Term Scanner (`rules/vague_terms.json`):** Scans 34 curated subjective/ambiguous terms (including English and Hinglish cues like `modern`, `simple`, `ASAP`, `like Uber`, `etc.`, `simple sa`, `jaldi`, `sasta`) and injects any missed triggers into `unclear`.
+3. **Deterministic Substring Quote Verifier (`verifier.py`):** Normalizes smart quotes, dashes, and whitespace while tracking exact `[start, end)` spans. Auto-demotes any `confirmed` claim whose quote is missing or fabricated (`confirmed` → `unclear`, clears fake quote, increments `hallucinations_blocked_count`). Safely rescues `...`/`;`-joined multi-segment quotes only when every segment is `>= 12` chars and exists verbatim.
+4. **Pillar-Aware Vague-Term Scanner (`rules/vague_terms.json`):** Scans 34 curated subjective/ambiguous terms (including English and Hinglish cues like `modern`, `simple`, `ASAP`, `like Uber`, `etc.`, `simple sa`, `jaldi`, `sasta`) and injects missed triggers into `unclear`—suppressing re-injection and marking `resolved: true` once a pillar is confirmed with verified proof.
 5. **Domain Rulebook & `"To be confirmed"` Lock (`rules/*.json`):** Weighted 10-pillar rulebooks for `web`, `app`, and `design` force every unresolved pillar strictly to `"To be confirmed"`.
-6. **Confirmed-Only Deliverables & Prioritised Questions:** Strictly filters automatic deliverables to `status == "confirmed" and verified == True`; deduplicates and caps follow-up questions at `4–6` (`blocker` first, then `clarify`).
+6. **Confirmed-Only Deliverables & Full-Coverage Questions:** Strictly filters automatic deliverables to `status == "confirmed" and verified == True`; balances up to **6 primary questions** across both `missing` and `unclear` blockers while keeping all remaining gaps accessible as `Optional` questions (100% pillar coverage, zero silently dropped gaps).
 7. **Deterministic Scoring (`scoring.py`):** Pure Python weighted pillar score (`Confirmed = 1.0`, `Unclear = 0.30`, `Missing = 0.0`, `-5` per verified contradiction cap `-15`, `-5` per blocked hallucination cap `-10`), clamped `[0, 100]`, plus `quote_integrity_pct`.
 
 ---
 
-## Local Development
+## Local Development (Without Docker)
 
 ### Backend
 ```bash
@@ -68,7 +139,7 @@ cd frontend && npm run build
 
 ---
 
-## Deployment
+## Cloud Deployment
 
-- **Backend (Render):** Use `backend/render.yaml` (`rootDir: backend`). Set `GEMINI_API_KEY` and `ALLOWED_ORIGINS` (your Vercel URL). Health check: `/api/health`.
+- **Backend (Render):** Use `backend/render.yaml` (`rootDir: backend`). Set `GEMINI_API_KEY` and `ALLOWED_ORIGINS` (your Vercel URL). Health check: `/api/health` (or `/health`).
 - **Frontend (Vercel):** Use `frontend/vercel.json` (Root Directory: `frontend`). Set `VITE_API_BASE_URL` to your Render backend URL.
